@@ -26,7 +26,8 @@ export function computeSignals(e: PageEvidence, now: Date, s: Settings): Signal[
   const out: Signal[] = [];
 
   if (e.supersededBy) {
-    out.push(signal('superseded', WEIGHTS.superseded, [`Replaced by "${e.supersededBy.title}"`], [e.supersededBy]));
+    // Only the id is stored: the replacement may be a page some readers cannot open (named at read time).
+    out.push(signal('superseded', WEIGHTS.superseded, ['Replaced by a newer page'], [{ pageId: e.supersededBy.pageId }]));
   }
 
   if (e.linkedIssues) {
@@ -52,8 +53,10 @@ export function computeSignals(e: PageEvidence, now: Date, s: Settings): Signal[
   const conflicts = e.conflicts.filter((c) => c.state !== 'dismissed' && e.lastModified < c.otherLastModified);
   if (conflicts.length) {
     const weight = conflicts.some((c) => c.state === 'confirmed') ? WEIGHTS.conflictConfirmed : WEIGHTS.conflictOpen;
+    // The other side's title and value are not stored: readers see them through redactConflicts only if allowed.
     out.push(signal('fact-conflict', weight,
-      conflicts.map((c) => `${c.attribute} of ${c.subject} is ${c.mine} here but ${c.theirs} in "${c.otherTitle}"`), conflicts));
+      conflicts.map((c) => `${c.attribute} of ${c.subject} is ${c.mine} here, but a newer page says otherwise`),
+      conflicts.map(({ otherPageId, subject, attribute, mine, state }) => ({ otherPageId, subject, attribute, mine, state }))));
   }
 
   const verifiedDaysAgo = e.verifiedAt ? days(e.verifiedAt, now) : null;

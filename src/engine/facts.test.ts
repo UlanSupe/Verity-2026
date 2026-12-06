@@ -14,7 +14,7 @@ describe('extractFacts', () => {
   });
 
   it('generic heading falls back to page title as subject', () => {
-    const f = extractFacts(parsePage('<h2>Overview</h2><p>Status: Draft</p>'), 'Payments Runbook');
+    const f = extractFacts(parsePage('<h2>Overview</h2><p>Owner: Team Falcon</p>'), 'Payments Runbook');
     expect(f[0].subject).toBe('payments runbook');
   });
 
@@ -33,5 +33,24 @@ describe('normalizeValue', () => {
     expect(normalizeValue('v2.1.0')).toBe(normalizeValue('2.1.0'));
     expect(normalizeValue('https://a.io/')).toBe(normalizeValue('https://A.io'));
     expect(normalizeValue('`db.internal`')).toBe('db.internal');
+    expect(normalizeValue('8080.')).toBe(normalizeValue('8080'));
+    expect(normalizeValue('eu-west-1;')).toBe('eu-west-1');
+  });
+});
+
+import { diffFacts } from './conflicts';
+describe('template pages', () => {
+  const runbook = (title: string, owner: string, url: string) => ({
+    title,
+    facts: extractFacts(parsePage(`<h2>Rollback</h2><p>Owner: ${owner}</p><p>Note: call the on-call first</p>
+      <table><tr><th>Environment</th><th>URL</th></tr><tr><td>Production</td><td>${url}</td></tr></table>`), title),
+  });
+  it('generic section headings and environment rows are scoped to their page, so templated pages do not conflict', () => {
+    const a = runbook('Orders Runbook', 'Alice', 'https://orders.example.com');
+    const b = runbook('Billing Runbook', 'Bob', 'https://billing.example.com');
+    expect(diffFacts('2', b.facts, a.facts.map((f) => ({ ...f, pageId: '1' })))).toEqual([]);
+  });
+  it('free-text label lines only count for known attributes', () => {
+    expect(runbook('X', 'Alice', 'https://x.io').facts.map((f) => f.attribute)).not.toContain('note');
   });
 });

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@forge/sql', () => ({ sql: {}, migrationRunner: {} }));
 vi.mock('@forge/api', () => ({ asApp: vi.fn(), asUser: vi.fn(), route: vi.fn(), assumeTrustedRoute: vi.fn() }));
-const { recordVerdict, createFixTask, defaultProject, verifyPage } = await import('./service');
+const { recordVerdict, createFixTask, defaultProject, verifyPage, markSuperseded, saveSettings } = await import('./service');
 type ServiceDeps = import('./service').ServiceDeps;
 type PageRow = import('../data/db').PageRow;
 
@@ -11,12 +11,19 @@ const page = (id: string, o: Partial<PageRow> = {}): PageRow => ({
   trustScore: 38, status: 'risk', verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: null, ...o,
 });
 
-function deps(o: { editors?: Record<string, string[]>; active?: boolean; assignable?: boolean; projects?: Record<string, number>; mapping?: Record<string, string> } = {}) {
+function deps(o: {
+  editors?: Record<string, string[]>; active?: boolean; assignable?: boolean; projects?: Record<string, number>; mapping?: Record<string, string>;
+  visible?: string[]; canCreate?: boolean; admin?: boolean;
+} = {}) {
   const created: Parameters<ServiceDeps['createIssue']>[0][] = [];
   const pages = new Map([['1', page('1')], ['2', page('2')]]);
   const states: Record<number, string> = {};
   const enqueued: string[] = [];
+  const saved: unknown[] = [];
   const d: ServiceDeps = {
+    visiblePageIds: async (ids) => new Set(ids.filter((id) => (o.visible ?? ['1', '2']).includes(id))),
+    canCreateIssues: async () => o.canCreate ?? true,
+    isAdmin: async () => o.admin ?? false,
     canEdit: async (pageId, accountId) => (o.editors?.[pageId] ?? []).includes(accountId),
     isUserActive: async () => o.active ?? true,
     isAssignable: async () => o.assignable ?? true,
@@ -24,7 +31,9 @@ function deps(o: { editors?: Record<string, string[]>; active?: boolean; assigna
     enqueue: async (ids) => { enqueued.push(...ids); },
     db: {
       getPages: async (ids) => ids.flatMap((id) => (pages.has(id) ? [pages.get(id)!] : [])),
-      upsertPage: async (r) => { pages.set(r.pageId, r); },
+      setVerified: async (id, verifiedBy, verifiedAt) => { pages.set(id, { ...pages.get(id)!, verifiedBy, verifiedAt }); },
+      setSupersededBy: async (id, supersededBy) => { pages.set(id, { ...pages.get(id)!, supersededBy }); },
+      saveSettings: async (s) => { saved.push(s); },
       getConflict: async (id) => (id === 7 ? {
         id: 7, pageA: '1', pageB: '2', titleA: 'A', titleB: 'B', lastModifiedA: new Date(0), lastModifiedB: new Date(0),
         subject: 's', attribute: 'a', valueA: 'x', valueB: 'y', state: 'open',
@@ -38,7 +47,7 @@ function deps(o: { editors?: Record<string, string[]>; active?: boolean; assigna
       projectCounts: async () => o.projects ?? { PAY: 3, OPS: 1 },
     },
   };
-  return { d, created, pages, states, enqueued };
+  return { d, created, pages, states, enqueued, saved };
 }
 
 describe('service', () => {
@@ -75,5 +84,29 @@ describe('service', () => {
     expect(await defaultProject('PAY', deps().d)).toBe('PAY');
     expect(await defaultProject('PAY', deps({ mapping: { PAY: 'OPS' } }).d)).toBe('OPS');
     expect(await defaultProject('PAY', deps({ projects: {} }).d)).toBeNull();
+  });
+
+  it('markSuperseded refuses a replacement page the caller cannot open', async () => {
+    const t = deps({ editors: { '1': ['editor'] }, visible: ['1'] });
+    await expect(markSuperseded('1', '2', 'editor', t.d)).rejects.toThrow('not found');
+    expect(t.pages.get('1')!.supersededBy).toBeNull();
+    const ok = deps({ editors: { '1': ['editor'] } });
+    await markSuperseded('1', '2', 'editor', ok.d);
+    expect(ok.pages.get('1')!.supersededBy).toBe('2');
+  });
+
+  it('createFixTask needs the caller to be allowed to create issues in the project', async () => {
+    const t = deps({ editors: { '1': ['editor'] }, canCreate: false });
+    await expect(createFixTask('1', 'editor', undefined, t.d)).rejects.toThrow('Forbidden');
+    expect(t.created).toEqual([]);
+  });
+
+  it('saveSettings is for Confluence admins only, and cleans the input', async () => {
+    const t = deps();
+    await expect(saveSettings({ spaces: 'all', projectBySpace: {}, verificationDays: 90, driftDays: 14 }, t.d)).rejects.toThrow('Forbidden');
+    expect(t.saved).toEqual([]);
+    const a = deps({ admin: true });
+    await saveSettings({ spaces: ['PAY', 7] as never, projectBySpace: { PAY: ' pay ', X: 'bad key!' }, verificationDays: -1, driftDays: 30 }, a.d);
+    expect(a.saved).toEqual([{ spaces: ['PAY', '7'], projectBySpace: { PAY: 'PAY' }, verificationDays: 90, driftDays: 30 }]);
   });
 });

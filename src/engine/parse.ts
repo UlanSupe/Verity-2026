@@ -8,14 +8,20 @@ const CODE_BODY = /<ac:plain-text-body>\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*<\/ac:pla
 
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const decodeEntities = (s: string) => s.replace(/&(amp|lt|gt|quot|apos|nbsp);/g, (_, e: string) => ENTITIES[e]);
 
 /** Confluence storage XHTML → structured content. Never throws: unparseable parts are skipped. */
 export function parsePage(storage: string): ParsedPage {
   const out: ParsedPage = { headings: [], tables: [], labelLines: [], envVars: [], jiraKeys: [], text: '' };
+  // CDATA (code macros) is not understood by the HTML parser: turn it into an escaped <pre>.
+  const prepared = storage.replace(CODE_BODY, (_, code: string) => `<pre data-code="1">${escapeHtml(code)}</pre>`);
+  // Plain text with a space at every tag boundary, so a macro's serverId and key or two table cells never fuse.
+  out.text = clean(decodeEntities(prepared.replace(/<[^>]*>/g, ' ')));
+  out.jiraKeys = [...new Set(out.text.match(JIRA_KEY) ?? [])];
   let root: HTMLElement;
   try {
-    // CDATA (code macros) is not understood by the HTML parser: turn it into an escaped <pre>.
-    root = parse(storage.replace(CODE_BODY, (_, code: string) => `<pre data-code="1">${escapeHtml(code)}</pre>`));
+    root = parse(prepared);
   } catch {
     return out;
   }
@@ -59,7 +65,5 @@ export function parsePage(storage: string): ParsedPage {
   };
   root.childNodes.forEach(walk);
 
-  out.text = clean(root.text);
-  out.jiraKeys = [...new Set(out.text.match(JIRA_KEY) ?? [])];
   return out;
 }

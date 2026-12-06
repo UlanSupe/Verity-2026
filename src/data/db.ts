@@ -7,6 +7,7 @@ export type PageRow = {
   trustScore: number | null; status: TrustStatus | null; verifiedBy: string | null; verifiedAt: Date | null;
   supersededBy: string | null; scannedAt: Date | null;
 };
+export type PageMeta = Pick<PageRow, 'pageId' | 'spaceKey' | 'title' | 'url' | 'lastModified' | 'ownerId'>;
 export type ConflictRow = {
   id: number; pageA: string; pageB: string; titleA: string; titleB: string; lastModifiedA: Date; lastModifiedB: Date;
   subject: string; attribute: string; valueA: string; valueB: string; state: ConflictState;
@@ -61,6 +62,8 @@ export async function migrate(): Promise<void> {
     .enqueue('v005_page_links', `CREATE TABLE IF NOT EXISTS page_links (
       page_id VARCHAR(64) NOT NULL, issue_key VARCHAR(32) NOT NULL, INDEX idx_links_issue (issue_key), INDEX idx_links_page (page_id))`)
     .enqueue('v006_kv', `CREATE TABLE IF NOT EXISTS kv (k VARCHAR(64) PRIMARY KEY, v TEXT NOT NULL)`)
+    .enqueue('v007_twg_links', `CREATE TABLE IF NOT EXISTS twg_links (
+      page_id VARCHAR(64) NOT NULL, issue_key VARCHAR(32) NOT NULL, INDEX idx_twg_page (page_id))`)
     .run();
 }
 
@@ -74,13 +77,31 @@ const toPage = (r: Record<string, unknown>): PageRow => ({
   lastModified: toDate(r.lastModified)!, verifiedAt: toDate(r.verifiedAt), scannedAt: toDate(r.scannedAt),
 });
 
-export async function upsertPage(p: PageRow): Promise<void> {
-  await q(`INSERT INTO pages (page_id, space_key, title, url, last_modified, owner_id, trust_score, status, verified_by, verified_at, superseded_by, scanned_at)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE space_key=VALUES(space_key), title=VALUES(title), url=VALUES(url),
-    last_modified=VALUES(last_modified), owner_id=VALUES(owner_id), trust_score=VALUES(trust_score), status=VALUES(status),
-    verified_by=VALUES(verified_by), verified_at=VALUES(verified_at), superseded_by=VALUES(superseded_by), scanned_at=VALUES(scanned_at)`,
-  p.pageId, p.spaceKey, cut(p.title, 512), cut(p.url, 1024), dt(p.lastModified), p.ownerId, p.trustScore, p.status,
-  p.verifiedBy, dt(p.verifiedAt), p.supersededBy, dt(p.scannedAt));
+// Each writer owns its columns, so a scan never overwrites a verification or a superseded mark made meanwhile.
+export async function upsertPageMeta(p: PageMeta): Promise<void> {
+  await q(`INSERT INTO pages (page_id, space_key, title, url, last_modified, owner_id) VALUES (?,?,?,?,?,?)
+    ON DUPLICATE KEY UPDATE space_key=VALUES(space_key), title=VALUES(title), url=VALUES(url),
+    last_modified=VALUES(last_modified), owner_id=VALUES(owner_id)`,
+  p.pageId, p.spaceKey, cut(p.title, 512), cut(p.url, 1024), dt(p.lastModified), p.ownerId);
+}
+export async function setPageScore(pageId: string, score: number, status: TrustStatus, scannedAt: Date): Promise<void> {
+  await q(`UPDATE pages SET trust_score = ?, status = ?, scanned_at = ? WHERE page_id = ?`, score, status, dt(scannedAt), pageId);
+}
+export async function setVerified(pageId: string, by: string, at: Date): Promise<void> {
+  await q(`UPDATE pages SET verified_by = ?, verified_at = ? WHERE page_id = ?`, by, dt(at), pageId);
+}
+export async function setSupersededBy(pageId: string, by: string | null): Promise<void> {
+  await q(`UPDATE pages SET superseded_by = ? WHERE page_id = ?`, by, pageId);
+}
+
+/** Forget a deleted or trashed page. Returns the pages whose score depended on it (conflict sides, pages it replaced). */
+export async function removePage(pageId: string): Promise<string[]> {
+  const sides = (await conflictsForPage(pageId)).map((c) => (c.pageA === pageId ? c.pageB : c.pageA));
+  const replaced = (await q<{ pageId: string }>(`SELECT page_id AS pageId FROM pages WHERE superseded_by = ?`, pageId)).map((r) => String(r.pageId));
+  await q(`UPDATE pages SET superseded_by = NULL WHERE superseded_by = ?`, pageId);
+  await q(`DELETE FROM conflicts WHERE page_a = ? OR page_b = ?`, pageId, pageId);
+  for (const table of ['facts', 'signals', 'page_links', 'twg_links', 'pages']) await q(`DELETE FROM ${table} WHERE page_id = ?`, pageId);
+  return [...new Set([...sides, ...replaced])];
 }
 
 export async function getPages(ids: string[]): Promise<PageRow[]> {
@@ -178,6 +199,16 @@ export async function replaceLinks(pageId: string, keys: string[]): Promise<void
   await q(`DELETE FROM page_links WHERE page_id = ?`, pageId);
   if (keys.length) await q(`INSERT INTO page_links (page_id, issue_key) VALUES ${keys.map(() => '(?,?)').join(',')}`,
     ...keys.flatMap((k) => [pageId, k]));
+}
+
+/** Issue keys Teamwork Graph linked to the page, fetched as a viewer (the graph needs a user; the queue has none). */
+export async function replaceTwgLinks(pageId: string, keys: string[]): Promise<void> {
+  await q(`DELETE FROM twg_links WHERE page_id = ?`, pageId);
+  if (keys.length) await q(`INSERT INTO twg_links (page_id, issue_key) VALUES ${keys.map(() => '(?,?)').join(',')}`,
+    ...keys.flatMap((k) => [pageId, cut(k, 32)]));
+}
+export async function twgLinksFor(pageId: string): Promise<string[]> {
+  return (await q<{ k: string }>(`SELECT issue_key AS k FROM twg_links WHERE page_id = ?`, pageId)).map((r) => r.k);
 }
 
 export async function pagesLinkedTo(issueKey: string): Promise<string[]> {

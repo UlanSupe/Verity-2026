@@ -14,8 +14,17 @@ const SYNONYM_INDEX = new Map(Object.entries(ATTRIBUTE_SYNONYMS).flatMap(([canon
 /** Headings too generic to identify what a fact is about: the page title is used instead. */
 const GENERIC_HEADINGS = new Set([
   'overview', 'summary', 'introduction', 'notes', 'details', 'background', 'description', 'context',
-  'обзор', 'описание', 'введение',
+  // Section names every templated runbook repeats, and environment names used as table rows.
+  'rollback', 'deployment', 'deploy', 'setup', 'installation', 'configuration', 'config', 'monitoring', 'alerts', 'alerting',
+  'troubleshooting', 'contacts', 'contact', 'ownership', 'owners', 'owner', 'faq', 'prerequisites', 'steps', 'links',
+  'resources', 'architecture', 'dependencies', 'access', 'support', 'escalation', 'on-call', 'oncall', 'history',
+  'changelog', 'status', 'team', 'usage', 'getting started', 'how to', 'environment', 'environments',
+  'production', 'prod', 'staging', 'stage', 'dev', 'development', 'test', 'testing', 'qa', 'uat', 'sandbox', 'preview', 'local',
+  'обзор', 'описание', 'введение', 'откат', 'деплой', 'настройка', 'мониторинг', 'контакты', 'окружение',
 ]);
+const KNOWN_ATTRIBUTES = new Set(Object.keys(ATTRIBUTE_SYNONYMS));
+/** Values that look like settings (numbers, versions, URLs, hosts): free-text labels with these are worth comparing. */
+const TYPED_VALUE = /^(v?\d+(\.\d+)*|https?:\/\/\S+|[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?)$/i;
 
 const MAX_VALUE = 120;
 const EDGE_PUNCT = /^[\s"'`*:.,;()[\]]+|[\s"'`*:.,;()[\]]+$/g;
@@ -29,7 +38,7 @@ const normAttribute = (s: string) => {
 export function normalizeValue(v: string): string {
   let s = v.trim();
   while (/^(["'`]).*\1$/s.test(s) && s.length >= 2) s = s.slice(1, -1).trim();
-  s = s.toLowerCase().replace(/\s+/g, ' ').replace(/^v(?=\d)/, '');
+  s = s.replace(/[.,;:!]+$/, '').toLowerCase().replace(/\s+/g, ' ').replace(/^v(?=\d)/, '');
   if (s.length > 1) s = s.replace(/\/+$/, '');
   return s;
 }
@@ -60,7 +69,11 @@ export function extractFacts(parsed: ParsedPage, title: string): Fact[] {
       for (const row of t.rows) if (row.length === 2) add(subjectOf(t.heading), row[0], row[1], row.join(': '));
     }
   }
-  for (const l of parsed.labelLines) add(subjectOf(l.heading), l.label, l.value, `${l.label}: ${l.value}`);
+  // Prose "Label: value" lines are noisy ("Note: …", "Status: Draft"): keep known attributes and setting-like values.
+  for (const l of parsed.labelLines) {
+    if (KNOWN_ATTRIBUTES.has(normAttribute(l.label)) || TYPED_VALUE.test(l.value.trim()))
+      add(subjectOf(l.heading), l.label, l.value, `${l.label}: ${l.value}`);
+  }
   for (const e of parsed.envVars) add(subjectOf(e.heading), e.name, e.value, `${e.name}=${e.value}`);
   return facts;
 }

@@ -31,7 +31,7 @@ export type PageEvidence = {
   ownerActive: boolean | null;
   linkedIssues: LinkedIssue[] | null;
   conflicts: {
-    otherTitle: string;
+    otherPageId: string;
     otherLastModified: Date;
     subject: string;
     attribute: string;
@@ -39,7 +39,7 @@ export type PageEvidence = {
     theirs: string;
     state: ConflictState;
   }[];
-  supersededBy: { pageId: string; title: string } | null;
+  supersededBy: { pageId: string } | null;
   verifiedAt: Date | null;
   source: 'twg' | 'text';
 };

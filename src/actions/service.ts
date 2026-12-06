@@ -1,21 +1,26 @@
 import * as db from '../data/db';
 import * as confluence from '../sources/confluence';
 import * as jira from '../sources/jira';
+import type { Settings } from '../types';
 
 export class Forbidden extends Error {
-  constructor(what = 'this page') {
-    super(`Forbidden: you need edit permission on ${what}`);
+  constructor(need = 'edit permission on this page') {
+    super(`Forbidden: you need ${need}`);
   }
 }
 export class NotFound extends Error {}
 
 export type ServiceDeps = {
   canEdit: typeof confluence.canEdit;
+  visiblePageIds: typeof confluence.visiblePageIds;
+  isAdmin: typeof confluence.isConfluenceAdmin;
+  canCreateIssues: typeof jira.canCreateIssues;
   isUserActive: typeof jira.isUserActive;
   isAssignable: typeof jira.isAssignable;
   createIssue: typeof jira.createIssue;
   enqueue: (ids: string[]) => Promise<void>;
-  db: Pick<typeof db, 'getPages' | 'upsertPage' | 'getConflict' | 'setConflictState' | 'getSignals' | 'getSettings' | 'projectCounts'>;
+  db: Pick<typeof db, 'getPages' | 'setVerified' | 'setSupersededBy' | 'getConflict' | 'setConflictState' | 'getSignals' | 'getSettings'
+    | 'saveSettings' | 'projectCounts'>;
 };
 
 async function editablePage(pageId: string, accountId: string, deps: ServiceDeps): Promise<db.PageRow> {
@@ -26,15 +31,17 @@ async function editablePage(pageId: string, accountId: string, deps: ServiceDeps
 }
 
 export async function verifyPage(pageId: string, accountId: string, deps: ServiceDeps): Promise<void> {
-  const row = await editablePage(pageId, accountId, deps);
-  await deps.db.upsertPage({ ...row, verifiedBy: accountId, verifiedAt: new Date() });
+  await editablePage(pageId, accountId, deps);
+  await deps.db.setVerified(pageId, accountId, new Date());
   await deps.enqueue([pageId]);
 }
 
 export async function markSuperseded(pageId: string, byPageId: string, accountId: string, deps: ServiceDeps): Promise<void> {
   if (pageId === byPageId) throw new Error('A page cannot replace itself');
-  const row = await editablePage(pageId, accountId, deps);
-  await deps.db.upsertPage({ ...row, supersededBy: byPageId });
+  await editablePage(pageId, accountId, deps);
+  // The replacement is named to everyone who can open it: the marker must be able to open it too.
+  if (!(await deps.visiblePageIds([byPageId])).has(byPageId)) throw new NotFound(`Page ${byPageId} not found`);
+  await deps.db.setSupersededBy(pageId, byPageId);
   await deps.enqueue([pageId]);
 }
 
@@ -43,7 +50,7 @@ export async function recordVerdict(conflictId: number, verdict: 'confirmed' | '
   const c = await deps.db.getConflict(conflictId);
   if (!c) throw new NotFound(`Conflict ${conflictId} not found`);
   const [a, b] = await Promise.all([deps.canEdit(c.pageA, accountId), deps.canEdit(c.pageB, accountId)]);
-  if (!a && !b) throw new Forbidden('at least one of the two pages');
+  if (!a && !b) throw new Forbidden('edit permission on at least one of the two pages');
   await deps.db.setConflictState(conflictId, verdict, accountId);
   await deps.enqueue([c.pageA, c.pageB]);
 }
@@ -59,6 +66,8 @@ export async function createFixTask(pageId: string, accountId: string, projectKe
   const row = await editablePage(pageId, accountId, deps);
   const project = projectKey || (await defaultProject(row.spaceKey, deps));
   if (!project) throw new Error(`No Jira project is mapped to space ${row.spaceKey}. Set one in Verity settings.`);
+  // The issue is created by the app: the caller must be allowed to create it themselves.
+  if (!(await deps.canCreateIssues(project))) throw new Forbidden(`permission to create issues in ${project}`);
 
   const owner = row.ownerId;
   const ownerOk = !!owner && (await deps.isUserActive(owner)) === true && (await deps.isAssignable(project, owner));
@@ -72,5 +81,18 @@ export async function createFixTask(pageId: string, accountId: string, projectKe
       ...problems,
       ...(ownerOk ? [] : ['The page owner is not available (inactive or not in this project): please triage.']),
     ],
+  });
+}
+
+/** Settings are for Confluence admins; the input is cleaned before it is stored. */
+export async function saveSettings(s: Settings, deps: ServiceDeps): Promise<void> {
+  if (!(await deps.isAdmin())) throw new Forbidden('Confluence admin permission');
+  const days = (n: unknown, d: number) => (Number.isInteger(Number(n)) && Number(n) > 0 ? Number(n) : d);
+  await deps.db.saveSettings({
+    spaces: s.spaces === 'all' || !Array.isArray(s.spaces) ? 'all' : s.spaces.map(String),
+    projectBySpace: Object.fromEntries(Object.entries(s.projectBySpace ?? {})
+      .map(([k, v]) => [k, String(v).trim().toUpperCase()]).filter(([, v]) => /^[A-Z][A-Z0-9]{1,9}$/.test(v))),
+    verificationDays: days(s.verificationDays, db.DEFAULT_SETTINGS.verificationDays),
+    driftDays: days(s.driftDays, db.DEFAULT_SETTINGS.driftDays),
   });
 }

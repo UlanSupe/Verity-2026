@@ -21,8 +21,8 @@ describe('demo space calibration', () => {
   it('finds exactly the planted conflicts', () => {
     expect(pairs).toEqual([
       'Ledger Service <> Service Catalog :: ledger/version',
+      'Payments API Runbook <> Payments API Runbook v2 :: payments-api/payments_db_host',
       'Payments API Runbook <> Payments API Runbook v2 :: payments-api/port',
-      'Payments API Runbook <> Payments API Runbook v2 :: rollback/payments_db_host', // env var sits under the Rollback heading
     ]);
   });
 

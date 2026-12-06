@@ -23,6 +23,11 @@ modules:
       events:
         - avi:confluence:created:page
         - avi:confluence:updated:page
+    - key: on-page-removed
+      function: on-page-removed-fn
+      events:
+        - avi:confluence:trashed:page
+        - avi:confluence:deleted:page
     - key: on-issue-change
       function: on-issue-change-fn
       events:
@@ -188,6 +193,8 @@ modules:
       handler: index.createFixTaskAction
     - key: on-page-change-fn
       handler: index.onPageChange
+    - key: on-page-removed-fn
+      handler: index.onPageRemoved
     - key: on-issue-change-fn
       handler: index.onIssueChange
     - key: on-install-fn

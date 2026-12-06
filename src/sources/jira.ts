@@ -1,4 +1,4 @@
-import { asApp, route } from '@forge/api';
+import { asApp, asUser, route } from '@forge/api';
 import type { LinkedIssue } from '../types';
 
 const MAX_KEYS = 50;
@@ -64,6 +64,37 @@ export async function createIssue(input: {
   if (!res.ok) throw new Error(`Could not create Jira issue (${res.status}): ${await res.text()}`);
   const body = await res.json();
   return { key: body.key, url: `${new URL(body.self).origin}/browse/${body.key}` };
+}
+
+// ponytail: 10-minute in-memory cache per function instance; new projects show up after that.
+let projectCache: { at: number; keys: Set<string> } | null = null;
+/** Keys of the site's Jira projects, so "UTF-8" or "SHA-256" in page text are not taken for issues. null if Jira is unreachable. */
+export async function projectKeys(): Promise<Set<string> | null> {
+  if (projectCache && Date.now() - projectCache.at < 600_000) return projectCache.keys;
+  try {
+    const keys = new Set<string>();
+    for (let startAt = 0; ; startAt += 100) {
+      const res = await asApp().requestJira(route`/rest/api/3/project/search?startAt=${startAt}&maxResults=100`);
+      if (!res.ok) return null;
+      const body = await res.json();
+      for (const p of body.values ?? []) keys.add(p.key);
+      if (body.isLast !== false || !body.values?.length) break;
+    }
+    projectCache = { at: Date.now(), keys };
+    return keys;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether the calling user may create issues in the project. */
+export async function canCreateIssues(projectKey: string): Promise<boolean> {
+  try {
+    const res = await asUser().requestJira(route`/rest/api/3/mypermissions?projectKey=${projectKey}&permissions=CREATE_ISSUES`);
+    return res.ok && Boolean((await res.json()).permissions?.CREATE_ISSUES?.havePermission);
+  } catch {
+    return false;
+  }
 }
 
 /** True when the app can reach Jira on this site. */

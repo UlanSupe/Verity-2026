@@ -1,0 +1,52 @@
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@forge/sql', () => ({ sql: {}, migrationRunner: {} }));
+vi.mock('@forge/api', () => ({ asApp: vi.fn(), asUser: vi.fn(), route: vi.fn(), assumeTrustedRoute: vi.fn() }));
+const { pageTrust } = await import('./readModel');
+type ReadDeps = import('./readModel').ReadDeps;
+type PageRow = import('../data/db').PageRow;
+
+const row = (id: string, o: Partial<PageRow> = {}): PageRow => ({
+  pageId: id, spaceKey: 'PAY', title: `Page ${id}`, url: `/p/${id}`, lastModified: new Date(0), ownerId: null,
+  trustScore: 40, status: 'risk', verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: new Date(0), ...o,
+});
+
+function deps(o: { visible: string[]; graph?: string[] | null; stored?: string[] }) {
+  const pages = new Map([['1', row('1', { supersededBy: '2' })], ['2', row('2')]]);
+  const enqueued: string[] = [];
+  const twg: Record<string, string[]> = { '1': o.stored ?? [] };
+  const d: ReadDeps = {
+    visiblePageIds: async (ids) => new Set(ids.filter((id) => o.visible.includes(id))),
+    canEdit: async () => false,
+    getPageGraph: async () => (o.graph ? { issueKeys: o.graph, contributorIds: [] } : null),
+    enqueue: async (ids) => { enqueued.push(...ids); },
+    db: {
+      getPages: async (ids) => ids.flatMap((id) => (pages.has(id) ? [pages.get(id)!] : [])),
+      conflictsForPage: async () => [],
+      getSignals: async () => [],
+      twgLinksFor: async (id) => twg[id] ?? [],
+      replaceTwgLinks: async (id, keys) => { twg[id] = keys; },
+    },
+  };
+  return { d, enqueued, twg };
+}
+
+describe('pageTrust', () => {
+  it('refuses a page the caller cannot open: nothing about it leaks', async () => {
+    await expect(pageTrust('1', 'reader', 'cloud', deps({ visible: [] }).d)).rejects.toThrow('not found');
+  });
+
+  it('names the replacement page only when the caller can open it', async () => {
+    expect((await pageTrust('1', 'reader', 'cloud', deps({ visible: ['1'] }).d)).replacement).toBeNull();
+    expect((await pageTrust('1', 'reader', 'cloud', deps({ visible: ['1', '2'] }).d)).replacement).toEqual({ title: 'Page 2', url: '/p/2' });
+  });
+
+  it('refreshes Teamwork Graph links as the viewer and rescans only when they changed', async () => {
+    const t = deps({ visible: ['1'], graph: ['PAY-131'] });
+    await pageTrust('1', 'reader', 'cloud', t.d);
+    expect(t.twg['1']).toEqual(['PAY-131']);
+    expect(t.enqueued).toEqual(['1']);
+    await pageTrust('1', 'reader', 'cloud', t.d);
+    expect(t.enqueued).toEqual(['1']);
+  });
+});

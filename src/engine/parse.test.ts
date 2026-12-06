@@ -24,4 +24,11 @@ describe('parsePage', () => {
       expect(() => parsePage(s)).not.toThrow();
     expect(parsePage('<p>Label: ' + 'x'.repeat(500) + '</p>').labelLines).toEqual([]);
   });
+
+  it('finds jira keys inside jira macros and adjacent table cells', () => {
+    const p = parsePage(`<ac:structured-macro ac:name="jira"><ac:parameter ac:name="server">System JIRA</ac:parameter>
+      <ac:parameter ac:name="serverId">1a2b3c4d5e</ac:parameter><ac:parameter ac:name="key">PAY-120</ac:parameter></ac:structured-macro>
+      <table><tr><td>Rollback</td><td>PAY-131</td></tr></table>`);
+    expect(p.jiraKeys).toEqual(['PAY-120', 'PAY-131']);
+  });
 });

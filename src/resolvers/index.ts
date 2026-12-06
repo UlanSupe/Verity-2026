@@ -1,10 +1,10 @@
 import Resolver from '@forge/resolver';
 import { redactConflicts } from '../access/visibility';
-import { serviceDeps } from '../actions/rovo';
-import { createFixTask, markSuperseded, recordVerdict, verifyPage } from '../actions/service';
+import { pageTrust } from '../actions/readModel';
+import { readDeps, serviceDeps } from '../actions/rovo';
+import { createFixTask, markSuperseded, recordVerdict, saveSettings, verifyPage } from '../actions/service';
 import * as db from '../data/db';
-import { DEFAULT_SETTINGS } from '../data/db';
-import { cloudIdOf, enqueuePages } from '../scan/handlers';
+import { cloudIdOf } from '../scan/handlers';
 import * as confluence from '../sources/confluence';
 import { badgeTitle, spaceIndex } from '../ui/format';
 import * as jira from '../sources/jira';
@@ -23,26 +23,9 @@ const pageOf = (req: Req) => String(req.payload.pageId ?? req.context.extension?
 const resolver = new Resolver();
 
 resolver.define('getPageTrust', async (req: Req) => {
-  const pageId = pageOf(req);
-  const accountId = accountOf(req.context);
   await db.migrate();
-  const [row] = await db.getPages([pageId]);
-  if (!row) {
-    // First visit before the sweep reached this page: scan it now.
-    await enqueuePages([pageId], cloudIdOf(req.context));
-    return { row: null, signals: [], conflicts: [], canEdit: false };
-  }
-  const conflicts = await db.conflictsForPage(pageId);
-  const visible = await confluence.visiblePageIds([...new Set(conflicts.flatMap((c) => [c.pageA, c.pageB]))]);
-  const replacement = row.supersededBy ? (await db.getPages([row.supersededBy]))[0] : undefined;
-  return {
-    row,
-    replacement: replacement && (await confluence.visiblePageIds([replacement.pageId])).has(replacement.pageId)
-      ? { title: replacement.title, url: replacement.url } : null,
-    signals: await db.getSignals(pageId),
-    conflicts: redactConflicts(conflicts, visible, pageId),
-    canEdit: await confluence.canEdit(pageId, accountId),
-  };
+  const cloudId = cloudIdOf(req.context);
+  return pageTrust(pageOf(req), accountOf(req.context), cloudId, readDeps(cloudId));
 });
 
 resolver.define('verify', async (req: Req) =>
@@ -94,17 +77,9 @@ resolver.define('getSettings', async () => {
 });
 
 resolver.define('saveSettings', async (req: Req & { context: { moduleKey?: string } }) => {
-  // Resolvers are shared by every UI module: only the admin settings page may change settings.
+  // Resolvers are shared by every UI module: only the admin settings page may change settings, and only for admins.
   if (req.context.moduleKey !== 'verity-settings') throw new Error('Settings can only be changed from Verity settings');
-  const s = req.payload.settings as Settings;
-  const days = (n: unknown, d: number) => (Number.isInteger(Number(n)) && Number(n) > 0 ? Number(n) : d);
-  await db.saveSettings({
-    spaces: s.spaces === 'all' || !Array.isArray(s.spaces) ? 'all' : s.spaces.map(String),
-    projectBySpace: Object.fromEntries(Object.entries(s.projectBySpace ?? {})
-      .map(([k, v]) => [k, String(v).trim().toUpperCase()]).filter(([, v]) => /^[A-Z][A-Z0-9]{1,9}$/.test(v))),
-    verificationDays: days(s.verificationDays, DEFAULT_SETTINGS.verificationDays),
-    driftDays: days(s.driftDays, DEFAULT_SETTINGS.driftDays),
-  });
+  await saveSettings(req.payload.settings as Settings, serviceDeps(cloudIdOf(req.context)));
 });
 
 resolver.define('getConnections', async () => ({ jira: await jira.ping(), twg: await twg.ping() }));

@@ -10,7 +10,7 @@ const ev = (o: Partial<PageEvidence> = {}): PageEvidence => ({
   supersededBy: null, verifiedAt: daysAgo(10), source: 'text', ...o,
 });
 const conflict = (o: Partial<PageEvidence['conflicts'][number]> = {}) => ({
-  otherTitle: 'Payments Runbook v2', otherLastModified: daysAgo(1), subject: 'payments-api', attribute: 'port',
+  otherPageId: '2', otherLastModified: daysAgo(1), subject: 'payments-api', attribute: 'port',
   mine: '8080', theirs: '9090', state: 'open' as const, ...o,
 });
 const kinds = (e: PageEvidence) => computeSignals(e, NOW, S).map((s) => s.kind).sort();
@@ -29,7 +29,10 @@ describe('trust score', () => {
     }), NOW, S);
     expect(sig.map((s) => s.kind).sort()).toEqual(['fact-conflict', 'linked-work-abandoned', 'owner-gone', 'stale-verification']);
     expect(scoreFrom(sig)).toEqual({ score: 20, status: 'risk' });
-    expect(sig.find((s) => s.kind === 'fact-conflict')!.message).toContain('9090');
+    const msg = sig.find((s) => s.kind === 'fact-conflict')!;
+    expect(msg.message).toContain('8080');
+    // The other page may be restricted: its title and value are only shown at read time, after a visibility check.
+    expect(JSON.stringify(msg)).not.toContain('9090');
   });
 
   it('conflict penalizes only the older page; dismissed costs nothing; confirmed costs 35', () => {
@@ -49,10 +52,11 @@ describe('trust score', () => {
     expect(weightOf(ev({ linkedIssues: [{ key: 'PAY-999', exists: false, resolution: null, updated: null }] }), 'dead-reference')).toBe(-5);
   });
 
-  it('superseded → -50 and message names the replacement', () => {
-    const s = computeSignals(ev({ supersededBy: { pageId: '2', title: 'Payments Runbook v2' } }), NOW, S).find((x) => x.kind === 'superseded')!;
+  it('superseded → -50 without naming the replacement (it may be restricted)', () => {
+    const s = computeSignals(ev({ supersededBy: { pageId: '2' } }), NOW, S).find((x) => x.kind === 'superseded')!;
     expect(s.weight).toBe(-50);
-    expect(s.message).toContain('Payments Runbook v2');
+    expect(s.message).toBe('Replaced by a newer page');
+    expect(s.evidence).toEqual({ items: [{ pageId: '2' }] });
   });
 
   it('plain prose page with no links, facts or verification → only stale-verification, 90 trusted', () => {

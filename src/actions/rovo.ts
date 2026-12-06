@@ -3,8 +3,10 @@ import * as db from '../data/db';
 import { cloudIdOf, enqueuePages } from '../scan/handlers';
 import * as confluence from '../sources/confluence';
 import * as jira from '../sources/jira';
+import * as twg from '../sources/twg';
 import type { ConflictState } from '../types';
 import { getTrustedContext } from './context';
+import { pageTrust, type ReadDeps } from './readModel';
 import { createFixTask, recordVerdict, type ServiceDeps } from './service';
 
 type Payload = Record<string, unknown> & { context?: { cloudId?: string } };
@@ -18,7 +20,13 @@ export function accountIdOf(_payload: unknown, context: InvocationContext): stri
 }
 
 export const serviceDeps = (cloudId: string): ServiceDeps => ({
-  canEdit: confluence.canEdit, isUserActive: jira.isUserActive, isAssignable: jira.isAssignable, createIssue: jira.createIssue,
+  canEdit: confluence.canEdit, visiblePageIds: confluence.visiblePageIds, isAdmin: confluence.isConfluenceAdmin,
+  canCreateIssues: jira.canCreateIssues, isUserActive: jira.isUserActive, isAssignable: jira.isAssignable, createIssue: jira.createIssue,
+  enqueue: (ids) => enqueuePages(ids, cloudId), db,
+});
+
+export const readDeps = (cloudId: string): ReadDeps => ({
+  visiblePageIds: confluence.visiblePageIds, canEdit: confluence.canEdit, getPageGraph: twg.getPageGraph,
   enqueue: (ids) => enqueuePages(ids, cloudId), db,
 });
 
@@ -38,15 +46,13 @@ export const getTrustedContextAction = (payload: Payload) => respond(async () =>
   return { results: await getTrustedContext(query, str(payload.spaceKey)) };
 });
 
-export const getPageTrustAction = (payload: Payload) => respond(async () => {
+export const getPageTrustAction = (payload: Payload, context?: InvocationContext) => respond(async () => {
   const pageId = str(payload.pageId);
   if (!pageId) throw new Error('pageId is required');
-  if (!(await confluence.visiblePageIds([pageId])).has(pageId)) throw new Error(`Page ${pageId} not found`);
-  const [row] = await db.getPages([pageId]);
-  if (!row) return { pageId, status: 'unscanned' };
-  const conflicts = await db.conflictsForPage(pageId);
-  const visible = await confluence.visiblePageIds([...new Set(conflicts.flatMap((c) => [c.pageA, c.pageB]))]);
-  return { page: row, signals: await db.getSignals(pageId), conflicts: redactConflicts(conflicts, visible, pageId) };
+  const cloudId = cloudIdOf(payload, context);
+  const t = await pageTrust(pageId, accountIdOf(payload, context), cloudId, readDeps(cloudId));
+  if (!t.row) return { pageId, status: 'unscanned' };
+  return { page: t.row, replacedBy: t.replacement, signals: t.signals, conflicts: t.conflicts };
 });
 
 export const listConflictsAction = (payload: Payload) => respond(async () => {

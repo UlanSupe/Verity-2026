@@ -16,11 +16,11 @@ export type DemoPage = { title: string; storage: string; background?: true };
 export function demoPages(k: { epic: string; refunds: string; missing: string }): DemoPage[] {
   return [
     { title: 'Payments API Runbook', storage: `<p>Owner: Team Falcon</p><h2>payments-api</h2>${kv([['Port', '8080'], ['Region', 'eu-west-1']])}
-     <p>Rollout follows epic ${k.epic}.</p><h2>Rollback</h2><p>Run the legacy rollback script and restart the gateway on port 8080.</p>
-     ${code('PAYMENTS_DB_HOST=pay-db-old.internal')}` },
+     ${code('PAYMENTS_DB_HOST=pay-db-old.internal')}
+     <p>Rollout follows epic ${k.epic}.</p><h2>Rollback</h2><p>Run the legacy rollback script and restart the gateway on port 8080.</p>` },
     { title: 'Payments API Runbook v2', storage: `<p>Owner: Team Falcon</p><h2>payments-api</h2>${kv([['Port', '9090'], ['Region', 'eu-west-1']])}
-     <h2>Rollback</h2><p>Use the deploy pipeline "Rollback" button; traffic shifts back within 2 minutes.</p>
-     ${code('PAYMENTS_DB_HOST=pay-db.internal')}` },
+     ${code('PAYMENTS_DB_HOST=pay-db.internal')}
+     <h2>Rollback</h2><p>Use the deploy pipeline "Rollback" button; traffic shifts back within 2 minutes.</p>` },
     { title: 'Ledger Service', storage: `<h2>ledger</h2>${kv([['Version', '2.1.0'], ['Owner', 'Team Orca']])}<p>Double-entry ledger for all money movements.</p>` },
     { title: 'Service Catalog', storage: `<p>All payment services and their current versions.</p>
      <table><tbody><tr><th>Service</th><th>Version</th><th>Owner</th></tr>

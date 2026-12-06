@@ -19,8 +19,12 @@ async function spaceKeyOf(spaceId: string): Promise<string> {
   return spaceKeyById.get(spaceId)!;
 }
 
-export async function getPage(id: string): Promise<ConfluencePage> {
-  const p = await json(await asApp().requestConfluence(route`/wiki/api/v2/pages/${id}?body-format=storage`));
+/** null when the page is gone: deleted (404) or no longer current (trashed, archived). */
+export async function getPage(id: string): Promise<ConfluencePage | null> {
+  const res = await asApp().requestConfluence(route`/wiki/api/v2/pages/${id}?body-format=storage`);
+  if (res.status === 404) return null;
+  const p = await json(res);
+  if (p.status && p.status !== 'current') return null;
   return {
     pageId: String(p.id),
     spaceKey: await spaceKeyOf(String(p.spaceId)),
@@ -83,6 +87,16 @@ export async function visiblePageIds(ids: string[]): Promise<Set<string>> {
     for (const p of body.results ?? []) visible.add(String(p.id));
   }
   return visible;
+}
+
+/** Whether the calling user is a Confluence administrator. */
+export async function isConfluenceAdmin(): Promise<boolean> {
+  try {
+    const body = await json(await asUser().requestConfluence(route`/wiki/rest/api/user/current?expand=operations`));
+    return (body.operations ?? []).some((o: any) => o.operation === 'administer' && o.targetType === 'application');
+  } catch {
+    return false;
+  }
 }
 
 export async function canEdit(pageId: string, accountId: string): Promise<boolean> {

@@ -15,7 +15,8 @@ const page = (id: string, title: string, storage: string, age: number) =>
 function fakeDeps(o: {
   pages: Record<string, ReturnType<typeof page>>;
   issues?: Record<string, Partial<LinkedIssue>>;
-  twg?: { issueKeys: string[]; contributorIds: string[] } | null;
+  twgLinks?: Record<string, string[]>;
+  projects?: string[];
 }) {
   const rows = new Map<string, PageRow>();
   const facts = new Map<string, Fact[]>();
@@ -24,16 +25,26 @@ function fakeDeps(o: {
   const links = new Map<string, string[]>();
   const enqueued: string[] = [];
   const deps: ScanDeps = {
-    cloudId: 'cloud',
     getPage: async (id) => o.pages[id],
     getIssues: async (keys) => keys.map((key) => ({ key, exists: true, resolution: null, updated: null, ...o.issues?.[key] })),
     isUserActive: async () => true,
-    getPageGraph: async () => o.twg ?? null,
+    projectKeys: async () => (o.projects ? new Set(o.projects) : null),
     enqueue: async (ids) => { enqueued.push(...ids); },
     db: {
       getSettings: async () => DEFAULT_SETTINGS,
       getPages: async (ids) => ids.flatMap((id) => (rows.has(id) ? [rows.get(id)!] : [])),
-      upsertPage: async (r) => { rows.set(r.pageId, r); },
+      upsertPageMeta: async (m) => {
+        const r = rows.get(m.pageId);
+        rows.set(m.pageId, { trustScore: null, status: null, verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: null, ...r, ...m });
+      },
+      setPageScore: async (id, trustScore, status, scannedAt) => { rows.set(id, { ...rows.get(id)!, trustScore, status, scannedAt }); },
+      removePage: async (id) => {
+        const others = [...conflicts.values()].filter((c) => c.pageA === id || c.pageB === id).map((c) => (c.pageA === id ? c.pageB : c.pageA));
+        for (const [h, c] of conflicts) if (c.pageA === id || c.pageB === id) conflicts.delete(h);
+        rows.delete(id); facts.delete(id); signals.delete(id); links.delete(id);
+        return [...new Set(others)];
+      },
+      twgLinksFor: async (id) => o.twgLinks?.[id] ?? [],
       replaceFacts: async (id, f) => { facts.set(id, f); },
       factsMatching: async (keys) => [...facts].flatMap(([pageId, fs]) => fs
         .filter((f) => keys.some((k) => k.subject === f.subject && k.attribute === f.attribute))
@@ -61,7 +72,7 @@ describe('scanPage', () => {
     const f = fakeDeps({ pages: { '1': oldRunbook, '2': newRunbook }, issues: { 'PAY-120': { resolution: "Won't Do", updated: daysAgo(12) } } });
     await scanPage('2', f.deps, NOW);
     const row = await scanPage('1', f.deps, NOW);
-    expect(row.status).toBe('risk');
+    expect(row!.status).toBe('risk');
     expect(f.conflicts.size).toBe(1);
     expect(f.signals.get('1')!.map((s) => s.kind)).toContain('linked-work-abandoned');
     expect(f.signals.get('1')!.map((s) => s.kind)).toContain('fact-conflict');
@@ -81,12 +92,12 @@ describe('scanPage', () => {
     expect(f.signals.get('1')!.map((s) => s.kind)).not.toContain('fact-conflict');
   });
 
-  it('TWG null → source "text"; TWG keys merged with text keys → source "twg"', async () => {
+  it('no stored TWG links → source "text"; stored TWG links (fetched as a viewer) merged with text keys → source "twg"', async () => {
     const f = fakeDeps({ pages: { '1': oldRunbook } });
     await scanPage('1', f.deps, NOW);
     expect(f.links.get('1')).toEqual(['PAY-120']);
     const g = fakeDeps({
-      pages: { '1': oldRunbook }, twg: { issueKeys: ['PAY-131'], contributorIds: [] },
+      pages: { '1': oldRunbook }, twgLinks: { '1': ['PAY-131'] },
       issues: { 'PAY-131': { resolution: 'Duplicate', updated: daysAgo(2) } }, // gives a link-based signal to carry the source
     });
     await scanPage('1', g.deps, NOW);
@@ -99,7 +110,37 @@ describe('scanPage', () => {
     await scanPage('1', f.deps, NOW);
     f.rows.set('1', { ...f.rows.get('1')!, verifiedAt: daysAgo(3), verifiedBy: 'u' });
     const row = await scanPage('1', f.deps, NOW);
-    expect(row.verifiedAt).toEqual(daysAgo(3));
+    expect(row!.verifiedAt).toEqual(daysAgo(3));
     expect(f.signals.get('1')!.find((s) => s.kind === 'stale-verification')!.weight).toBe(15);
+  });
+
+  it('links only keys of real Jira projects: UTF-8 and SHA-256 are not issues', async () => {
+    const f = fakeDeps({
+      pages: { '1': page('1', 'Crypto', '<p>Use UTF-8 and SHA-256, see PAY-120</p>', 5) }, projects: ['PAY'],
+      issues: { 'UTF-8': { exists: false }, 'SHA-256': { exists: false } },
+    });
+    await scanPage('1', f.deps, NOW);
+    expect(f.links.get('1')).toEqual(['PAY-120']);
+    expect(f.signals.get('1')!.map((s) => s.kind)).not.toContain('dead-reference');
+  });
+
+  it('a verification made while the page is being scanned survives the scan', async () => {
+    const f = fakeDeps({ pages: { '1': oldRunbook } });
+    await scanPage('1', f.deps, NOW);
+    f.deps.isUserActive = async () => { f.rows.set('1', { ...f.rows.get('1')!, verifiedBy: 'u', verifiedAt: NOW }); return true; };
+    await scanPage('1', f.deps, NOW);
+    expect(f.rows.get('1')!.verifiedBy).toBe('u');
+  });
+
+  it('a deleted or trashed page is removed and the other side of its conflicts is rescanned', async () => {
+    const f = fakeDeps({ pages: { '1': oldRunbook, '2': newRunbook } });
+    await scanPage('2', f.deps, NOW);
+    await scanPage('1', f.deps, NOW);
+    f.enqueued.length = 0;
+    f.deps.getPage = async (id) => (id === '2' ? null : oldRunbook);
+    expect(await scanPage('2', f.deps, NOW)).toBeNull();
+    expect(f.rows.has('2')).toBe(false);
+    expect(f.conflicts.size).toBe(0);
+    expect(f.enqueued).toEqual(['1']);
   });
 });

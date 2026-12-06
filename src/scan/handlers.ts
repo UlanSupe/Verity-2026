@@ -2,7 +2,6 @@ import { Queue } from '@forge/events';
 import * as db from '../data/db';
 import * as confluence from '../sources/confluence';
 import * as jira from '../sources/jira';
-import * as twg from '../sources/twg';
 import { scanPage, type ScanDeps } from './scanPage';
 
 const BATCH = 25;
@@ -31,11 +30,10 @@ export async function enqueuePages(ids: string[], cloudId: string): Promise<void
 }
 
 export const realDeps = (cloudId: string): ScanDeps => ({
-  cloudId,
   getPage: confluence.getPage,
   getIssues: jira.getIssues,
   isUserActive: jira.isUserActive,
-  getPageGraph: twg.getPageGraph,
+  projectKeys: jira.projectKeys,
   enqueue: (ids) => enqueuePages(ids, cloudId),
   db,
 });
@@ -64,6 +62,12 @@ async function fullSweep(cloudId: string): Promise<void> {
 export async function onPageChange(event: { content?: { id?: string | number; space?: { key?: string } } } & Ctx, context?: Ctx) {
   const id = event.content?.id;
   if (id && (await inScope(event.content?.space?.key))) await enqueuePages([String(id)], cloudIdOf(event, context));
+}
+
+/** Trashed or deleted: always queued (whatever the space scope), the scan sees the page is gone and forgets it. */
+export async function onPageRemoved(event: { content?: { id?: string | number } } & Ctx, context?: Ctx) {
+  const id = event.content?.id;
+  if (id) await enqueuePages([String(id)], cloudIdOf(event, context));
 }
 
 export async function onIssueChange(event: { issue?: { key?: string } } & Ctx, context?: Ctx) {
