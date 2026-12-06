@@ -1,0 +1,52 @@
+export type ParsedPage = {
+  headings: { level: number; text: string }[];
+  tables: { heading: string; header: string[] | null; rows: string[][] }[];
+  labelLines: { heading: string; label: string; value: string }[];
+  envVars: { heading: string; name: string; value: string }[];
+  jiraKeys: string[];
+  text: string;
+};
+
+export type Fact = { subject: string; attribute: string; value: string; normValue: string; excerpt: string };
+export type StoredFact = Fact & { pageId: string };
+export type ConflictCandidate = { pageA: string; pageB: string; subject: string; attribute: string; valueA: string; valueB: string };
+export type ConflictState = 'open' | 'confirmed' | 'dismissed';
+
+export type SignalKind =
+  | 'linked-work-abandoned'
+  | 'drift'
+  | 'owner-gone'
+  | 'fact-conflict'
+  | 'superseded'
+  | 'stale-verification'
+  | 'dead-reference';
+export type Signal = { kind: SignalKind; weight: number; message: string; evidence: Record<string, unknown> };
+export type TrustStatus = 'trusted' | 'warn' | 'risk';
+
+export type LinkedIssue = { key: string; exists: boolean; resolution: string | null; updated: Date | null };
+
+export type PageEvidence = {
+  pageId: string;
+  lastModified: Date;
+  ownerActive: boolean | null;
+  linkedIssues: LinkedIssue[] | null;
+  conflicts: {
+    otherTitle: string;
+    otherLastModified: Date;
+    subject: string;
+    attribute: string;
+    mine: string;
+    theirs: string;
+    state: ConflictState;
+  }[];
+  supersededBy: { pageId: string; title: string } | null;
+  verifiedAt: Date | null;
+  source: 'twg' | 'text';
+};
+
+export type Settings = {
+  spaces: string[] | 'all';
+  projectBySpace: Record<string, string>;
+  verificationDays: number;
+  driftDays: number;
+};
