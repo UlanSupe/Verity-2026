@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { computeSignals, scoreFrom } from './score';
+import type { PageEvidence, Settings } from '../types';
+
+const NOW = new Date('2026-12-06T00:00:00Z');
+const daysAgo = (d: number) => new Date(NOW.getTime() - d * 86_400_000);
+const S: Settings = { spaces: 'all', projectBySpace: {}, verificationDays: 90, driftDays: 14 };
+const ev = (o: Partial<PageEvidence> = {}): PageEvidence => ({
+  pageId: '1', lastModified: daysAgo(5), ownerActive: true, linkedIssues: [], conflicts: [],
+  supersededBy: null, verifiedAt: daysAgo(10), source: 'text', ...o,
+});
+const conflict = (o: Partial<PageEvidence['conflicts'][number]> = {}) => ({
+  otherTitle: 'Payments Runbook v2', otherLastModified: daysAgo(1), subject: 'payments-api', attribute: 'port',
+  mine: '8080', theirs: '9090', state: 'open' as const, ...o,
+});
+const kinds = (e: PageEvidence) => computeSignals(e, NOW, S).map((s) => s.kind).sort();
+const weightOf = (e: PageEvidence, k: string) => computeSignals(e, NOW, S).find((s) => s.kind === k)?.weight;
+
+describe('trust score', () => {
+  it('clean recently verified page → 100 trusted (bonus clamps)', () => {
+    expect(scoreFrom(computeSignals(ev(), NOW, S))).toEqual({ score: 100, status: 'trusted' });
+  });
+
+  it("Won't Do epic + open conflict where this page is older + owner gone → risk with all evidence", () => {
+    const sig = computeSignals(ev({
+      verifiedAt: null, ownerActive: false, lastModified: daysAgo(200),
+      linkedIssues: [{ key: 'PAY-120', exists: true, resolution: "Won't Do", updated: daysAgo(12) }],
+      conflicts: [conflict()],
+    }), NOW, S);
+    expect(sig.map((s) => s.kind).sort()).toEqual(['fact-conflict', 'linked-work-abandoned', 'owner-gone', 'stale-verification']);
+    expect(scoreFrom(sig)).toEqual({ score: 20, status: 'risk' });
+    expect(sig.find((s) => s.kind === 'fact-conflict')!.message).toContain('9090');
+  });
+
+  it('conflict penalizes only the older page; dismissed costs nothing; confirmed costs 35', () => {
+    expect(kinds(ev({ lastModified: daysAgo(1), conflicts: [conflict({ otherLastModified: daysAgo(30) })] }))).not.toContain('fact-conflict');
+    expect(kinds(ev({ lastModified: daysAgo(30), conflicts: [conflict({ state: 'dismissed' })] }))).not.toContain('fact-conflict');
+    expect(weightOf(ev({ lastModified: daysAgo(30), conflicts: [conflict({ state: 'confirmed' })] }), 'fact-conflict')).toBe(-35);
+  });
+
+  it('drift: linked issue updated more than driftDays after lastModified', () => {
+    const issue = (d: number) => ({ key: 'PAY-131', exists: true, resolution: null, updated: daysAgo(d) });
+    expect(kinds(ev({ lastModified: daysAgo(40), linkedIssues: [issue(25)] }))).toContain('drift'); // 15d after
+    expect(kinds(ev({ lastModified: daysAgo(40), linkedIssues: [issue(27)] }))).not.toContain('drift'); // 13d after
+  });
+
+  it('linkedIssues null (Jira unavailable) → no issue signals; exists=false → dead-reference -5', () => {
+    expect(kinds(ev({ linkedIssues: null }))).toEqual(['stale-verification']);
+    expect(weightOf(ev({ linkedIssues: [{ key: 'PAY-999', exists: false, resolution: null, updated: null }] }), 'dead-reference')).toBe(-5);
+  });
+
+  it('superseded → -50 and message names the replacement', () => {
+    const s = computeSignals(ev({ supersededBy: { pageId: '2', title: 'Payments Runbook v2' } }), NOW, S).find((x) => x.kind === 'superseded')!;
+    expect(s.weight).toBe(-50);
+    expect(s.message).toContain('Payments Runbook v2');
+  });
+
+  it('plain prose page with no links, facts or verification → only stale-verification, 90 trusted', () => {
+    const sig = computeSignals(ev({ verifiedAt: null, linkedIssues: [], conflicts: [] }), NOW, S);
+    expect(sig.map((s) => s.kind)).toEqual(['stale-verification']);
+    expect(scoreFrom(sig)).toEqual({ score: 90, status: 'trusted' });
+  });
+
+  it('unknown owner status (null) skips owner-gone', () => {
+    expect(kinds(ev({ ownerActive: null }))).not.toContain('owner-gone');
+  });
+});

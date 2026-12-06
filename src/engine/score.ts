@@ -1,0 +1,71 @@
+import type { PageEvidence, Settings, Signal, SignalKind, TrustStatus } from '../types';
+
+export const WEIGHTS = {
+  abandoned: -30,
+  conflictOpen: -25,
+  conflictConfirmed: -35,
+  ownerGone: -15,
+  drift: -15,
+  staleVerification: -10,
+  deadReference: -5,
+  superseded: -50,
+  verified: 15,
+} as const;
+
+const ABANDONED = new Set(["won't do", "won't fix", 'duplicate', 'cancelled', 'canceled', 'declined', 'obsolete']);
+const DAY = 86_400_000;
+const days = (from: Date, to: Date) => Math.floor((to.getTime() - from.getTime()) / DAY);
+const isAbandoned = (resolution: string | null) => !!resolution && ABANDONED.has(resolution.toLowerCase());
+
+/** One message for a signal kind: the first piece of evidence, plus how many more there are. */
+const summarize = (messages: string[]) => messages[0] + (messages.length > 1 ? ` (and ${messages.length - 1} more)` : '');
+const signal = (kind: SignalKind, weight: number, messages: string[], items: unknown[]): Signal =>
+  ({ kind, weight, message: summarize(messages), evidence: { items } });
+
+export function computeSignals(e: PageEvidence, now: Date, s: Settings): Signal[] {
+  const out: Signal[] = [];
+
+  if (e.supersededBy) {
+    out.push(signal('superseded', WEIGHTS.superseded, [`Replaced by "${e.supersededBy.title}"`], [e.supersededBy]));
+  }
+
+  if (e.linkedIssues) {
+    const abandoned = e.linkedIssues.filter((i) => i.exists && isAbandoned(i.resolution));
+    if (abandoned.length)
+      out.push(signal('linked-work-abandoned', WEIGHTS.abandoned,
+        abandoned.map((i) => `Linked ${i.key} was closed as ${i.resolution}${i.updated ? ` ${days(i.updated, now)} days ago` : ''}`), abandoned));
+
+    // Abandoned issues are already their own signal: drift is about work that kept moving after the page stopped.
+    const drifted = e.linkedIssues.filter((i) => i.exists && !isAbandoned(i.resolution) && i.updated
+      && days(e.lastModified, i.updated) > s.driftDays);
+    if (drifted.length)
+      out.push(signal('drift', WEIGHTS.drift,
+        drifted.map((i) => `${i.key} changed ${days(e.lastModified, i.updated!)} days after this page was last edited`), drifted));
+
+    const dead = e.linkedIssues.filter((i) => !i.exists);
+    if (dead.length) out.push(signal('dead-reference', WEIGHTS.deadReference, dead.map((i) => `${i.key} does not exist`), dead));
+  }
+
+  if (e.ownerActive === false) out.push(signal('owner-gone', WEIGHTS.ownerGone, ['The page owner is deactivated'], []));
+
+  // Only the older side of a conflict is penalized; dismissed conflicts are settled.
+  const conflicts = e.conflicts.filter((c) => c.state !== 'dismissed' && e.lastModified < c.otherLastModified);
+  if (conflicts.length) {
+    const weight = conflicts.some((c) => c.state === 'confirmed') ? WEIGHTS.conflictConfirmed : WEIGHTS.conflictOpen;
+    out.push(signal('fact-conflict', weight,
+      conflicts.map((c) => `${c.attribute} of ${c.subject} is ${c.mine} here but ${c.theirs} in "${c.otherTitle}"`), conflicts));
+  }
+
+  const verifiedDaysAgo = e.verifiedAt ? days(e.verifiedAt, now) : null;
+  out.push(verifiedDaysAgo !== null && verifiedDaysAgo < s.verificationDays
+    ? signal('stale-verification', WEIGHTS.verified, [`Verified by a person ${verifiedDaysAgo} days ago`], [])
+    : signal('stale-verification', WEIGHTS.staleVerification,
+      [verifiedDaysAgo === null ? 'Never verified by a person' : `Last verified ${verifiedDaysAgo} days ago`], []));
+
+  return out;
+}
+
+export function scoreFrom(signals: Signal[]): { score: number; status: TrustStatus } {
+  const score = Math.max(0, Math.min(100, 100 + signals.reduce((sum, s) => sum + s.weight, 0)));
+  return { score, status: score >= 80 ? 'trusted' : score >= 50 ? 'warn' : 'risk' };
+}
