@@ -139,7 +139,20 @@ modules:
           type: string
           required: false
           description: Overrides the project mapped to the page's space.
+  confluence:contentBylineItem:
+    - key: verity-badge
+      title: Verity
+      resource: byline-ui
+      render: native
+      resolver:
+        function: resolver-fn
+      dynamicProperties:
+        function: byline-props-fn
   function:
+    - key: resolver-fn
+      handler: index.uiResolver
+    - key: byline-props-fn
+      handler: index.bylineProperties
     - key: get-trusted-context-fn
       handler: index.getTrustedContextAction
     - key: get-page-trust-fn
@@ -166,6 +179,8 @@ modules:
 resources:
   - key: prompts
     path: prompts
+  - key: byline-ui
+    path: src/ui/byline.tsx
 permissions:
   scopes:
     - read:confluence-content.all

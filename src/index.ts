@@ -2,3 +2,4 @@ export { onPageChange, onIssueChange, onInstall, dailySweep, scanConsumer } from
 export {
   getTrustedContextAction, getPageTrustAction, listConflictsAction, recordVerdictAction, createFixTaskAction,
 } from './actions/rovo';
+export { handler as uiResolver, bylineProperties } from './resolvers';
