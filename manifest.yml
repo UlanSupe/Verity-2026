@@ -9,5 +9,51 @@ modules:
   sql:
     - key: main
       engine: mysql
+  trigger:
+    - key: on-page-change
+      function: on-page-change-fn
+      events:
+        - avi:confluence:created:page
+        - avi:confluence:updated:page
+    - key: on-issue-change
+      function: on-issue-change-fn
+      events:
+        - avi:jira:updated:issue
+    - key: on-install
+      function: on-install-fn
+      events:
+        - avi:forge:installed:app
+  scheduledTrigger:
+    - key: daily-sweep
+      function: daily-sweep-fn
+      interval: day
+  consumer:
+    - key: scan-consumer
+      queue: scan-queue
+      function: scan-consumer-fn
+  function:
+    - key: on-page-change-fn
+      handler: index.onPageChange
+    - key: on-issue-change-fn
+      handler: index.onIssueChange
+    - key: on-install-fn
+      handler: index.onInstall
+      timeoutSeconds: 900
+    - key: daily-sweep-fn
+      handler: index.dailySweep
+      timeoutSeconds: 900
+    - key: scan-consumer-fn
+      handler: index.scanConsumer
+      timeoutSeconds: 900
 permissions:
-  scopes: []
+  scopes:
+    - read:confluence-content.all
+    - read:page:confluence
+    - read:space:confluence
+    - search:confluence
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - read:graph:page:confluence
+    - read:graph:issue:jira
+    - read:graph:user:atlassian

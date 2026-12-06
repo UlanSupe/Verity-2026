@@ -1,0 +1,97 @@
+import { Queue } from '@forge/events';
+import * as db from '../data/db';
+import * as confluence from '../sources/confluence';
+import * as jira from '../sources/jira';
+import * as twg from '../sources/twg';
+import { scanPage, type ScanDeps } from './scanPage';
+
+const BATCH = 25;
+const MAX_PAGES = 2000;
+const queue = new Queue({ key: 'scan-queue' });
+
+type Ctx = { cloudId?: string; installContext?: string; context?: { cloudId?: string } } | undefined;
+
+export const toBatches = <T>(items: T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(items.length / size) }, (_, i) => items.slice(i * size, (i + 1) * size));
+
+/** Forge passes the site id in different places depending on the module kind. */
+export function cloudIdOf(event: Ctx, context?: Ctx): string {
+  for (const c of [event, context]) {
+    const id = c?.context?.cloudId ?? c?.cloudId ?? /site\/([^/]+)$/.exec(c?.installContext ?? '')?.[1];
+    if (id) return id;
+  }
+  return '';
+}
+
+export async function enqueuePages(ids: string[], cloudId: string): Promise<void> {
+  // A push takes at most 50 events.
+  for (const events of toBatches(toBatches(ids, BATCH), 50)) {
+    await queue.push(events.map((pageIds) => ({ body: { pageIds, cloudId } })));
+  }
+}
+
+export const realDeps = (cloudId: string): ScanDeps => ({
+  cloudId,
+  getPage: confluence.getPage,
+  getIssues: jira.getIssues,
+  isUserActive: jira.isUserActive,
+  getPageGraph: twg.getPageGraph,
+  enqueue: (ids) => enqueuePages(ids, cloudId),
+  db,
+});
+
+async function inScope(spaceKey: string | undefined): Promise<boolean> {
+  const { spaces } = await db.getSettings();
+  return spaces === 'all' || (!!spaceKey && spaces.includes(spaceKey));
+}
+
+async function fullSweep(cloudId: string): Promise<void> {
+  await db.migrate();
+  const { spaces } = await db.getSettings();
+  const ids: string[] = [];
+  for (const key of spaces === 'all' ? await confluence.listSpaceKeys() : spaces) {
+    for await (const id of confluence.listPageIds(key)) {
+      ids.push(id);
+      if (ids.length >= MAX_PAGES) break;
+    }
+    if (ids.length >= MAX_PAGES) break;
+  }
+  await db.resetScanProgress(ids.length);
+  await enqueuePages(ids, cloudId);
+}
+
+// ---------- Forge handlers ----------
+export async function onPageChange(event: { content?: { id?: string | number; space?: { key?: string } } } & Ctx, context?: Ctx) {
+  const id = event.content?.id;
+  if (id && (await inScope(event.content?.space?.key))) await enqueuePages([String(id)], cloudIdOf(event, context));
+}
+
+export async function onIssueChange(event: { issue?: { key?: string } } & Ctx, context?: Ctx) {
+  const key = event.issue?.key;
+  if (!key) return;
+  await db.migrate();
+  const pages = await db.pagesLinkedTo(key);
+  if (pages.length) await enqueuePages(pages, cloudIdOf(event, context));
+}
+
+export async function onInstall(event: Ctx, context?: Ctx) {
+  await fullSweep(cloudIdOf(event, context));
+}
+
+export async function dailySweep(event: Ctx, context?: Ctx) {
+  await fullSweep(cloudIdOf(event, context));
+}
+
+export async function scanConsumer(event: { body: { pageIds: string[]; cloudId: string } }) {
+  await db.migrate();
+  const deps = realDeps(event.body.cloudId);
+  for (const id of event.body.pageIds) {
+    try {
+      await scanPage(id, deps);
+    } catch (e) {
+      // One broken or deleted page must not stop the batch.
+      console.error(`verity: scan of page ${id} failed`, e);
+    }
+  }
+  await db.addScanDone(event.body.pageIds.length);
+}

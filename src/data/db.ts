@@ -205,3 +205,16 @@ export async function getSettings(): Promise<Settings> {
 export async function saveSettings(s: Settings): Promise<void> {
   await kvSet('settings', s);
 }
+
+// Counters are updated in SQL so parallel queue consumers don't overwrite each other.
+export async function resetScanProgress(total: number): Promise<void> {
+  await kvSet('scan_total', total);
+  await kvSet('scan_done', 0);
+}
+export async function addScanDone(n: number): Promise<void> {
+  await q(`UPDATE kv SET v = CAST(CAST(v AS SIGNED) + ? AS CHAR) WHERE k = 'scan_done'`, n);
+}
+export async function getScanProgress(): Promise<{ total: number; done: number }> {
+  const total = (await kvGet<number>('scan_total')) ?? 0;
+  return { total, done: Math.min(total, (await kvGet<number>('scan_done')) ?? 0) };
+}
