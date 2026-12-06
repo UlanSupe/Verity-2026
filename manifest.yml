@@ -214,7 +214,7 @@ resources:
     path: resources/icons
 permissions:
   scopes:
-    - read:confluence-content.all
+    - read:confluence-content.permission
     - read:page:confluence
     - read:space:confluence
     - search:confluence
