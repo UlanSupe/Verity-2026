@@ -5,6 +5,14 @@ app:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
+  rovo:
+    tag: verity
+    description: Verified context for people and agents - trust scores and conflicts for Confluence pages
+    keywords:
+      - trust
+      - stale-docs
+      - conflicts
+      - context
 modules:
   sql:
     - key: main
@@ -31,7 +39,117 @@ modules:
     - key: scan-consumer
       queue: scan-queue
       function: scan-consumer-fn
+  rovo:agent:
+    - key: verity-agent
+      name: Verity
+      description: Answers from verified Confluence pages and flags stale or conflicting ones.
+      prompt: resource:prompts;verity-agent.txt
+      conversationStarters:
+        - How do I deploy payments-api?
+        - Which pages in this space contradict each other?
+        - Review the open conflicts with me
+      actions:
+        - get-trusted-context
+        - get-page-trust
+        - list-conflicts
+        - record-verdict
+        - create-fix-task
+  rovo:mcp:
+    - key: verity-mcp
+      name: Verity MCP
+      tools:
+        - get-trusted-context
+        - get-page-trust
+        - list-conflicts
+        - record-verdict
+        - create-fix-task
+  action:
+    - key: get-trusted-context
+      name: Get trusted context
+      function: get-trusted-context-fn
+      actionVerb: GET
+      description: Searches Confluence and returns the best pages for a question ranked by relevance and trust score, with warnings and replacement pages.
+      inputs:
+        query:
+          title: Query
+          type: string
+          required: true
+          description: The question or topic to find verified pages for.
+        spaceKey:
+          title: Space key
+          type: string
+          required: false
+          description: Limit the search to one Confluence space.
+    - key: get-page-trust
+      name: Get page trust
+      function: get-page-trust-fn
+      actionVerb: GET
+      description: Returns the trust score of one Confluence page with every piece of evidence and its conflicts.
+      inputs:
+        pageId:
+          title: Page ID
+          type: string
+          required: true
+          description: The Confluence page id.
+    - key: list-conflicts
+      name: List conflicts
+      function: list-conflicts-fn
+      actionVerb: GET
+      description: Lists pages in a space that state different values for the same fact.
+      inputs:
+        spaceKey:
+          title: Space key
+          type: string
+          required: true
+          description: The Confluence space key.
+        state:
+          title: State
+          type: string
+          required: false
+          description: open (default), confirmed or dismissed.
+    - key: record-verdict
+      name: Record conflict verdict
+      function: record-verdict-fn
+      actionVerb: UPDATE
+      description: Confirms or dismisses a conflict between two pages. Only call after the user explicitly agrees.
+      inputs:
+        conflictId:
+          title: Conflict ID
+          type: integer
+          required: true
+          description: The id from list-conflicts.
+        verdict:
+          title: Verdict
+          type: string
+          required: true
+          description: confirmed or dismissed.
+    - key: create-fix-task
+      name: Create fix task
+      function: create-fix-task-fn
+      actionVerb: CREATE
+      description: Creates a Jira task for the page owner with Verity's evidence.
+      inputs:
+        pageId:
+          title: Page ID
+          type: string
+          required: true
+          description: The Confluence page id.
+        projectKey:
+          title: Jira project key
+          type: string
+          required: false
+          description: Overrides the project mapped to the page's space.
   function:
+    - key: get-trusted-context-fn
+      handler: index.getTrustedContextAction
+    - key: get-page-trust-fn
+      handler: index.getPageTrustAction
+    - key: list-conflicts-fn
+      handler: index.listConflictsAction
+    - key: record-verdict-fn
+      handler: index.recordVerdictAction
+    - key: create-fix-task-fn
+      handler: index.createFixTaskAction
     - key: on-page-change-fn
       handler: index.onPageChange
     - key: on-issue-change-fn
@@ -45,6 +163,9 @@ modules:
     - key: scan-consumer-fn
       handler: index.scanConsumer
       timeoutSeconds: 900
+resources:
+  - key: prompts
+    path: prompts
 permissions:
   scopes:
     - read:confluence-content.all
