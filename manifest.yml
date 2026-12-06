@@ -1,0 +1,10 @@
+# app.id is filled in by `forge register` (needs `forge login`).
+app:
+  id: ari:cloud:ecosystem::app/REPLACE-AFTER-FORGE-REGISTER
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+modules: {}
+permissions:
+  scopes: []
