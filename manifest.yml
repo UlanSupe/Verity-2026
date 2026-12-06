@@ -5,6 +5,9 @@ app:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
-modules: {}
+modules:
+  sql:
+    - key: main
+      engine: mysql
 permissions:
   scopes: []

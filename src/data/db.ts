@@ -1,0 +1,207 @@
+import { createHash } from 'node:crypto';
+import { migrationRunner, sql } from '@forge/sql';
+import type { ConflictCandidate, ConflictState, Fact, Settings, Signal, StoredFact, TrustStatus } from '../types';
+
+export type PageRow = {
+  pageId: string; spaceKey: string; title: string; url: string; lastModified: Date; ownerId: string | null;
+  trustScore: number | null; status: TrustStatus | null; verifiedBy: string | null; verifiedAt: Date | null;
+  supersededBy: string | null; scannedAt: Date | null;
+};
+export type ConflictRow = {
+  id: number; pageA: string; pageB: string; titleA: string; titleB: string; lastModifiedA: Date; lastModifiedB: Date;
+  subject: string; attribute: string; valueA: string; valueB: string; state: ConflictState;
+};
+
+export const DEFAULT_SETTINGS: Settings = { spaces: 'all', projectBySpace: {}, verificationDays: 90, driftDays: 14 };
+
+// ---------- pure helpers ----------
+export const placeholders = (n: number) => Array(n).fill('?').join(',');
+
+const idLess = (a: string, b: string) =>
+  /^\d+$/.test(a) && /^\d+$/.test(b) ? BigInt(a) < BigInt(b) : a < b;
+
+/** Store each pair once: lower page id first, values swapped with it. */
+export const orderConflict = (c: ConflictCandidate): ConflictCandidate =>
+  idLess(c.pageA, c.pageB) ? c : { ...c, pageA: c.pageB, pageB: c.pageA, valueA: c.valueB, valueB: c.valueA };
+
+export const pairHash = (c: ConflictCandidate) => {
+  const o = orderConflict(c);
+  return createHash('sha256').update(JSON.stringify([o.pageA, o.pageB, o.subject, o.attribute, o.valueA, o.valueB])).digest('hex');
+};
+
+const dt = (d: Date | null) => (d ? d.toISOString().slice(0, 23).replace('T', ' ') : null);
+const toDate = (v: unknown) => (v == null ? null : new Date(typeof v === 'string' && !v.endsWith('Z') ? v.replace(' ', 'T') + 'Z' : (v as string)));
+const cut = (s: string, n = 255) => s.slice(0, n);
+
+async function q<T = Record<string, unknown>>(query: string, ...params: unknown[]): Promise<T[]> {
+  const res = await sql.prepare<T>(query).bindParams(...params).execute();
+  return (Array.isArray(res.rows) ? res.rows : []) as T[];
+}
+
+// ---------- schema ----------
+export async function migrate(): Promise<void> {
+  await migrationRunner
+    .enqueue('v001_pages', `CREATE TABLE IF NOT EXISTS pages (
+      page_id VARCHAR(64) PRIMARY KEY, space_key VARCHAR(255) NOT NULL, title VARCHAR(512) NOT NULL, url VARCHAR(1024) NOT NULL,
+      last_modified DATETIME(3) NOT NULL, owner_id VARCHAR(128) NULL, trust_score INT NULL, status VARCHAR(16) NULL,
+      verified_by VARCHAR(128) NULL, verified_at DATETIME(3) NULL, superseded_by VARCHAR(64) NULL, scanned_at DATETIME(3) NULL,
+      INDEX idx_pages_space_status (space_key, status))`)
+    .enqueue('v002_signals', `CREATE TABLE IF NOT EXISTS signals (
+      page_id VARCHAR(64) NOT NULL, kind VARCHAR(32) NOT NULL, weight INT NOT NULL, message TEXT NOT NULL,
+      evidence_json TEXT NOT NULL, created_at DATETIME(3) NOT NULL, INDEX idx_signals_page (page_id))`)
+    .enqueue('v003_facts', `CREATE TABLE IF NOT EXISTS facts (
+      page_id VARCHAR(64) NOT NULL, subject VARCHAR(255) NOT NULL, attribute VARCHAR(255) NOT NULL, value VARCHAR(255) NOT NULL,
+      norm_value VARCHAR(255) NOT NULL, excerpt VARCHAR(255) NOT NULL,
+      INDEX idx_facts_key (subject, attribute), INDEX idx_facts_page (page_id))`)
+    .enqueue('v004_conflicts', `CREATE TABLE IF NOT EXISTS conflicts (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY, pair_hash CHAR(64) NOT NULL UNIQUE, page_a VARCHAR(64) NOT NULL, page_b VARCHAR(64) NOT NULL,
+      subject VARCHAR(255) NOT NULL, attribute VARCHAR(255) NOT NULL, value_a VARCHAR(255) NOT NULL, value_b VARCHAR(255) NOT NULL,
+      state VARCHAR(16) NOT NULL DEFAULT 'open', decided_by VARCHAR(128) NULL, decided_at DATETIME(3) NULL, seen_at DATETIME(3) NOT NULL,
+      INDEX idx_conflicts_a (page_a), INDEX idx_conflicts_b (page_b))`)
+    .enqueue('v005_page_links', `CREATE TABLE IF NOT EXISTS page_links (
+      page_id VARCHAR(64) NOT NULL, issue_key VARCHAR(32) NOT NULL, INDEX idx_links_issue (issue_key), INDEX idx_links_page (page_id))`)
+    .enqueue('v006_kv', `CREATE TABLE IF NOT EXISTS kv (k VARCHAR(64) PRIMARY KEY, v TEXT NOT NULL)`)
+    .run();
+}
+
+// ---------- pages ----------
+const PAGE_COLS = `page_id AS pageId, space_key AS spaceKey, title, url, last_modified AS lastModified, owner_id AS ownerId,
+  trust_score AS trustScore, status, verified_by AS verifiedBy, verified_at AS verifiedAt, superseded_by AS supersededBy, scanned_at AS scannedAt`;
+const toPage = (r: Record<string, unknown>): PageRow => ({
+  ...(r as unknown as PageRow),
+  pageId: String(r.pageId),
+  trustScore: r.trustScore == null ? null : Number(r.trustScore),
+  lastModified: toDate(r.lastModified)!, verifiedAt: toDate(r.verifiedAt), scannedAt: toDate(r.scannedAt),
+});
+
+export async function upsertPage(p: PageRow): Promise<void> {
+  await q(`INSERT INTO pages (page_id, space_key, title, url, last_modified, owner_id, trust_score, status, verified_by, verified_at, superseded_by, scanned_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE space_key=VALUES(space_key), title=VALUES(title), url=VALUES(url),
+    last_modified=VALUES(last_modified), owner_id=VALUES(owner_id), trust_score=VALUES(trust_score), status=VALUES(status),
+    verified_by=VALUES(verified_by), verified_at=VALUES(verified_at), superseded_by=VALUES(superseded_by), scanned_at=VALUES(scanned_at)`,
+  p.pageId, p.spaceKey, cut(p.title, 512), cut(p.url, 1024), dt(p.lastModified), p.ownerId, p.trustScore, p.status,
+  p.verifiedBy, dt(p.verifiedAt), p.supersededBy, dt(p.scannedAt));
+}
+
+export async function getPages(ids: string[]): Promise<PageRow[]> {
+  if (!ids.length) return [];
+  return (await q(`SELECT ${PAGE_COLS} FROM pages WHERE page_id IN (${placeholders(ids.length)})`, ...ids)).map(toPage);
+}
+
+export async function listPagesBySpace(spaceKey: string, status?: TrustStatus): Promise<PageRow[]> {
+  const rows = status
+    ? await q(`SELECT ${PAGE_COLS} FROM pages WHERE space_key = ? AND status = ? ORDER BY trust_score`, spaceKey, status)
+    : await q(`SELECT ${PAGE_COLS} FROM pages WHERE space_key = ? ORDER BY trust_score`, spaceKey);
+  return rows.map(toPage);
+}
+
+export async function allPageIds(): Promise<string[]> {
+  return (await q<{ pageId: string }>(`SELECT page_id AS pageId FROM pages`)).map((r) => String(r.pageId));
+}
+
+// ---------- facts ----------
+export async function replaceFacts(pageId: string, facts: Fact[]): Promise<void> {
+  await q(`DELETE FROM facts WHERE page_id = ?`, pageId);
+  for (let i = 0; i < facts.length; i += 100) {
+    const batch = facts.slice(i, i + 100);
+    await q(`INSERT INTO facts (page_id, subject, attribute, value, norm_value, excerpt) VALUES ${batch.map(() => '(?,?,?,?,?,?)').join(',')}`,
+      ...batch.flatMap((f) => [pageId, cut(f.subject), cut(f.attribute), cut(f.value), cut(f.normValue), cut(f.excerpt)]));
+  }
+}
+
+export async function factsMatching(keys: { subject: string; attribute: string }[]): Promise<StoredFact[]> {
+  const out: StoredFact[] = [];
+  for (let i = 0; i < keys.length; i += 200) {
+    const batch = keys.slice(i, i + 200);
+    const rows = await q<StoredFact>(`SELECT page_id AS pageId, subject, attribute, value, norm_value AS normValue, excerpt FROM facts
+      WHERE (subject, attribute) IN (${batch.map(() => '(?,?)').join(',')})`, ...batch.flatMap((k) => [k.subject, k.attribute]));
+    out.push(...rows.map((r) => ({ ...r, pageId: String(r.pageId) })));
+  }
+  return out;
+}
+
+// ---------- conflicts ----------
+/** Upsert found pairs (keeping their verdicts) and drop this page's pairs that were not found again. */
+export async function syncConflicts(pageId: string, found: ConflictCandidate[], now = new Date()): Promise<void> {
+  for (const c of found) {
+    const o = orderConflict(c);
+    await q(`INSERT INTO conflicts (pair_hash, page_a, page_b, subject, attribute, value_a, value_b, seen_at) VALUES (?,?,?,?,?,?,?,?)
+      ON DUPLICATE KEY UPDATE seen_at = VALUES(seen_at)`,
+    pairHash(o), o.pageA, o.pageB, cut(o.subject), cut(o.attribute), cut(o.valueA), cut(o.valueB), dt(now));
+  }
+  await q(`DELETE FROM conflicts WHERE (page_a = ? OR page_b = ?) AND seen_at < ?`, pageId, pageId, dt(now));
+}
+
+const CONFLICT_SELECT = `SELECT c.id, c.page_a AS pageA, c.page_b AS pageB, a.title AS titleA, b.title AS titleB,
+  a.last_modified AS lastModifiedA, b.last_modified AS lastModifiedB, c.subject, c.attribute, c.value_a AS valueA, c.value_b AS valueB, c.state
+  FROM conflicts c JOIN pages a ON a.page_id = c.page_a JOIN pages b ON b.page_id = c.page_b`;
+const toConflict = (r: Record<string, unknown>): ConflictRow => ({
+  ...(r as unknown as ConflictRow), id: Number(r.id), pageA: String(r.pageA), pageB: String(r.pageB),
+  lastModifiedA: toDate(r.lastModifiedA)!, lastModifiedB: toDate(r.lastModifiedB)!,
+});
+
+export async function conflictsForPage(pageId: string): Promise<ConflictRow[]> {
+  return (await q(`${CONFLICT_SELECT} WHERE c.page_a = ? OR c.page_b = ?`, pageId, pageId)).map(toConflict);
+}
+
+export async function conflictsForSpace(spaceKey: string, state?: ConflictState): Promise<ConflictRow[]> {
+  const where = `(a.space_key = ? OR b.space_key = ?)${state ? ' AND c.state = ?' : ''}`;
+  return (await q(`${CONFLICT_SELECT} WHERE ${where}`, spaceKey, spaceKey, ...(state ? [state] : []))).map(toConflict);
+}
+
+export async function getConflict(id: number): Promise<ConflictRow | null> {
+  const [r] = await q(`${CONFLICT_SELECT} WHERE c.id = ?`, id);
+  return r ? toConflict(r) : null;
+}
+
+export async function setConflictState(id: number, state: ConflictState, by: string): Promise<void> {
+  await q(`UPDATE conflicts SET state = ?, decided_by = ?, decided_at = ? WHERE id = ?`, state, by, dt(new Date()), id);
+}
+
+// ---------- signals ----------
+export async function replaceSignals(pageId: string, signals: Signal[]): Promise<void> {
+  await q(`DELETE FROM signals WHERE page_id = ?`, pageId);
+  if (!signals.length) return;
+  const now = dt(new Date());
+  await q(`INSERT INTO signals (page_id, kind, weight, message, evidence_json, created_at) VALUES ${signals.map(() => '(?,?,?,?,?,?)').join(',')}`,
+    ...signals.flatMap((s) => [pageId, s.kind, s.weight, s.message, JSON.stringify(s.evidence), now]));
+}
+
+export async function getSignals(pageId: string): Promise<Signal[]> {
+  const rows = await q<{ kind: Signal['kind']; weight: number; message: string; evidence: string }>(
+    `SELECT kind, weight, message, evidence_json AS evidence FROM signals WHERE page_id = ?`, pageId);
+  return rows.map((r) => ({ kind: r.kind, weight: Number(r.weight), message: r.message, evidence: JSON.parse(r.evidence) }));
+}
+
+// ---------- links ----------
+export async function replaceLinks(pageId: string, keys: string[]): Promise<void> {
+  await q(`DELETE FROM page_links WHERE page_id = ?`, pageId);
+  if (keys.length) await q(`INSERT INTO page_links (page_id, issue_key) VALUES ${keys.map(() => '(?,?)').join(',')}`,
+    ...keys.flatMap((k) => [pageId, k]));
+}
+
+export async function pagesLinkedTo(issueKey: string): Promise<string[]> {
+  return (await q<{ pageId: string }>(`SELECT DISTINCT page_id AS pageId FROM page_links WHERE issue_key = ?`, issueKey)).map((r) => String(r.pageId));
+}
+
+export async function projectCounts(spaceKey: string): Promise<Record<string, number>> {
+  const rows = await q<{ project: string; n: number }>(`SELECT SUBSTRING_INDEX(l.issue_key, '-', 1) AS project, COUNT(*) AS n
+    FROM page_links l JOIN pages p ON p.page_id = l.page_id WHERE p.space_key = ? GROUP BY project`, spaceKey);
+  return Object.fromEntries(rows.map((r) => [r.project, Number(r.n)]));
+}
+
+// ---------- key-value (settings, progress) ----------
+async function kvGet<T>(k: string): Promise<T | null> {
+  const [r] = await q<{ v: string }>(`SELECT v FROM kv WHERE k = ?`, k);
+  return r ? (JSON.parse(r.v) as T) : null;
+}
+async function kvSet(k: string, v: unknown): Promise<void> {
+  await q(`INSERT INTO kv (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = VALUES(v)`, k, JSON.stringify(v));
+}
+
+export async function getSettings(): Promise<Settings> {
+  return { ...DEFAULT_SETTINGS, ...(await kvGet<Partial<Settings>>('settings')) };
+}
+export async function saveSettings(s: Settings): Promise<void> {
+  await kvSet('settings', s);
+}
