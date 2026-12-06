@@ -11,3 +11,7 @@ export function badgeTitle(row: { trustScore: number | null; status: TrustStatus
 export const LOZENGE: Record<TrustStatus | 'unscanned', 'success' | 'moved' | 'removed' | 'default'> = {
   trusted: 'success', warn: 'moved', risk: 'removed', unscanned: 'default',
 };
+
+/** Space health index: rounded average trust score of scanned pages. */
+export const spaceIndex = (scores: number[]): number | null =>
+  scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;

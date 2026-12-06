@@ -40,3 +40,13 @@ export async function getPageGraph(pageId: string, cloudId: string): Promise<{ i
     return null;
   }
 }
+
+/** True when the Teamwork Graph API answers for the current user. */
+export async function ping(): Promise<boolean> {
+  try {
+    const res = await asUser().requestTeamworkGraph('query { echo(myString: "verity") }');
+    return res.ok && !(await res.json()).errors?.length;
+  } catch {
+    return false;
+  }
+}

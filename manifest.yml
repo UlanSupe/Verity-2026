@@ -148,6 +148,29 @@ modules:
         function: resolver-fn
       dynamicProperties:
         function: byline-props-fn
+  confluence:spacePage:
+    - key: verity-space-health
+      title: Verity Health
+      resource: space-health-ui
+      render: native
+      resolver:
+        function: resolver-fn
+      route: verity-health
+  confluence:globalSettings:
+    - key: verity-settings
+      title: Verity
+      resource: settings-ui
+      render: native
+      resolver:
+        function: resolver-fn
+  jira:issuePanel:
+    - key: verity-issue-context
+      title: Verity · documentation health
+      icon: resource:icons;verity.svg
+      resource: issue-panel-ui
+      render: native
+      resolver:
+        function: resolver-fn
   function:
     - key: resolver-fn
       handler: index.uiResolver
@@ -181,6 +204,14 @@ resources:
     path: prompts
   - key: byline-ui
     path: src/ui/byline.tsx
+  - key: space-health-ui
+    path: src/ui/spaceHealth.tsx
+  - key: settings-ui
+    path: src/ui/settings.tsx
+  - key: issue-panel-ui
+    path: src/ui/issuePanel.tsx
+  - key: icons
+    path: resources/icons
 permissions:
   scopes:
     - read:confluence-content.all

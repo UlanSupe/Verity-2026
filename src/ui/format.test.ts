@@ -10,3 +10,11 @@ describe('badgeTitle', () => {
     expect(badgeTitle({ trustScore: 91, status: 'trusted' })).toBe('Verity 91 · Trusted');
   });
 });
+
+import { spaceIndex } from './format';
+describe('spaceIndex', () => {
+  it('is the rounded average of scored pages, null when none', () => {
+    expect(spaceIndex([90, 50, 20])).toBe(53);
+    expect(spaceIndex([])).toBeNull();
+  });
+});

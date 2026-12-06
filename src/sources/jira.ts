@@ -65,3 +65,12 @@ export async function createIssue(input: {
   const body = await res.json();
   return { key: body.key, url: `${new URL(body.self).origin}/browse/${body.key}` };
 }
+
+/** True when the app can reach Jira on this site. */
+export async function ping(): Promise<boolean> {
+  try {
+    return (await asApp().requestJira(route`/rest/api/3/myself`)).ok;
+  } catch {
+    return false;
+  }
+}
