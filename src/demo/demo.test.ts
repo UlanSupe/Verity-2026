@@ -3,7 +3,7 @@ import { DEMO_ISSUES, loadDemo, type Call } from './demo.ts';
 import { demoPages } from './demo.ts';
 
 /** In-memory Jira + Confluence behind the same REST paths the loader uses. */
-function fakeSite(opts: { resolutionOnTransition?: boolean; spaces?: Record<string, string> } = {}) {
+function fakeSite(opts: { resolutionOnTransition?: boolean; spaces?: Record<string, string>; doneName?: string } = {}) {
   const issues: { key: string; summary: string; status: string; resolution: string | null; description?: unknown }[] = [];
   const pages: { spaceId: string; title: string; body: string }[] = [];
   const spaces = opts.spaces ?? { PAYDEMO: '42' };
@@ -33,7 +33,7 @@ function fakeSite(opts: { resolutionOnTransition?: boolean; spaces?: Record<stri
       if (method === 'POST' && m[2] === '/transitions') {
         if (body.fields && !opts.resolutionOnTransition) throw new Error('400 resolution is not on the screen');
         issue.status = 'Done';
-        issue.resolution = body.fields?.resolution?.name ?? 'Done';
+        issue.resolution = body.fields?.resolution?.name ?? opts.doneName ?? 'Done';
         return null;
       }
       if (method === 'PUT' && m[2] === '') { issue.resolution = body.fields.resolution.name; return null; }
@@ -90,6 +90,13 @@ describe('loadDemo', () => {
     await loadDemo(site.call, { projectKey: 'PAY', spaceKey: 'PAYDEMO' });
     expect(site.issues[0].resolution).toBe("Won't Do");
     expect(site.log).toContain('PUT /rest/api/3/issue/PAY-1');
+  });
+
+  it('a site in another language (resolution "Готово") still counts the fx-rates issue as done', async () => {
+    const site = fakeSite({ doneName: 'Готово' });
+    const r = await loadDemo(site.call, { projectKey: 'PAY', spaceKey: 'PAYDEMO' });
+    expect(r.fxDone).toBe(true);
+    expect(site.issues[3].resolution).toBe('Готово');
   });
 
   it('rejects unknown or malformed keys before writing anything', async () => {

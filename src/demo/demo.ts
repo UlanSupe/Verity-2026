@@ -87,10 +87,14 @@ async function ensureIssue(call: Call, project: string, summary: string, descrip
   })).key;
 }
 
-/** Closes the issue with this resolution; workflows without a resolution screen get the resolution set afterwards. */
-export async function closeAs(call: Call, key: string, resolution: string): Promise<boolean> {
+/**
+ * Closes the issue with this resolution; workflows without a resolution screen get the resolution set afterwards.
+ * `accepted` decides what counts: a site in another language names its default resolution "Готово", not "Done".
+ */
+export async function closeAs(call: Call, key: string, resolution: string,
+  accepted = (r: string | null) => r === resolution): Promise<boolean> {
   const current = async () => (await call('GET', `/rest/api/3/issue/${key}?fields=resolution`)).fields.resolution?.name ?? null;
-  if ((await current()) === resolution) return true;
+  if (accepted(await current())) return true;
   const { transitions } = await call('GET', `/rest/api/3/issue/${key}/transitions`);
   const done = transitions.find((t: any) => t.to?.statusCategory?.key === 'done');
   if (done) {
@@ -100,10 +104,10 @@ export async function closeAs(call: Call, key: string, resolution: string): Prom
       await call('POST', `/rest/api/3/issue/${key}/transitions`, { transition: { id: done.id } }).catch(() => undefined);
     }
   }
-  if ((await current()) === resolution) return true;
+  if (accepted(await current())) return true;
   try {
     await call('PUT', `/rest/api/3/issue/${key}`, { fields: { resolution: { name: resolution } } });
-    return (await current()) === resolution;
+    return accepted(await current());
   } catch {
     return false;
   }
@@ -142,6 +146,6 @@ export async function loadDemo(call: Call, input: { projectKey: string; spaceKey
     pagesCreated++;
   }
   // Finish the fx-rates issue after the pages exist: only pages edited before an issue was resolved are stale.
-  const fxDone = await closeAs(call, fx, 'Done');
+  const fxDone = await closeAs(call, fx, 'Done', (r) => r !== null);
   return { issues: [epic, refunds, ledger, fx], pagesCreated, pagesExisting, wontDo, fxDone };
 }
