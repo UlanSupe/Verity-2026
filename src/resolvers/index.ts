@@ -114,14 +114,15 @@ resolver.define('scanJiraNow', async (req: Req & { context: { moduleKey?: string
 
 resolver.define('getConnections', async () => ({ jira: await jira.ping(), twg: await twg.ping() }));
 
-// The scored pages come from the issue property the scan publishes, filtered to the pages this user can open.
+// The scored pages and the pages this issue made stale come from issue properties the scan publishes, filtered to
+// the pages this user can open.
 // ponytail: a leftover of separate Jira/Confluence installations; the shared installation could read the database directly.
 resolver.define('getIssueDocs', async (req: Req & { context: { extension?: { issue?: { key?: string } } } }) => {
   const issueKey = String(req.payload.issueKey ?? req.context.extension?.issue?.key ?? '');
-  if (!issueKey) return [];
-  const docs = await jira.linkedDocs(issueKey);
-  const visible = await confluence.visiblePageIds(docs.map((d) => d.pageId));
-  return docs.filter((d) => visible.has(d.pageId));
+  if (!issueKey) return { docs: [], stale: [] };
+  const [docs, stale] = await Promise.all([jira.linkedDocs(issueKey), jira.staleDocs(issueKey)]);
+  const visible = await confluence.visiblePageIds([...new Set([...docs, ...stale].map((d) => d.pageId))]);
+  return { docs: docs.filter((d) => visible.has(d.pageId)), stale: stale.filter((d) => visible.has(d.pageId)) };
 });
 
 export const handler = resolver.getDefinitions();

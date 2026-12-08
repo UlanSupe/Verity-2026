@@ -43,6 +43,7 @@ export const requestSweep = (cloudId: string) => queue.push([{ body: { sweep: tr
 export const realDeps = (cloudId: string): ScanDeps => ({
   getPage: confluence.getPage,
   publishDocs: jira.publishDocs,
+  publishStaleDocs: jira.publishStaleDocs,
   getIssues: jira.getIssues,
   isUserActive: jira.isUserActive,
   projectKeys: jira.projectKeys,

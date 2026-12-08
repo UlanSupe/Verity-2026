@@ -19,7 +19,7 @@ vi.mock('../sources/confluence', () => ({
 }));
 vi.mock('../sources/jira', () => ({
   getIssueForFacts: vi.fn(async () => null), doneIssueKeys: vi.fn(async () => null),
-  getIssues: vi.fn(), isUserActive: vi.fn(), projectKeys: vi.fn(), publishDocs: vi.fn(),
+  getIssues: vi.fn(), isUserActive: vi.fn(), projectKeys: vi.fn(), publishDocs: vi.fn(), publishStaleDocs: vi.fn(),
 }));
 const { toBatches, cloudIdOf, isJiraInstallation, scanConsumer } = await import('./handlers');
 const confluence = await import('../sources/confluence');

@@ -25,7 +25,7 @@ vi.mock('@forge/api', () => ({
   }),
 }));
 
-const { getIssues, getIssueForFacts, doneIssueKeys } = await import('./jira');
+const { getIssues, getIssueForFacts, doneIssueKeys, publishStaleDocs } = await import('./jira');
 const { getPageGraph } = await import('./twg');
 const { visiblePageIds, isConfluenceAdmin } = await import('./confluence');
 
@@ -77,6 +77,17 @@ describe('jira adapter', () => {
     expect(await getIssues(['PAY-1'])).toBeNull();
     routes.app.set(/issue\//, new Error('network'));
     expect(await getIssues(['PAY-1'])).toBeNull();
+  });
+});
+
+describe('stale-docs issue property', () => {
+  it('publishStaleDocs adds the page to verity-stale-docs, and writes nothing when unchanged', async () => {
+    const entry = { pageId: '7', title: 'fx-rates service', url: '/p/7', attribute: 'port', subject: 'fx-rates' };
+    routes.app.set(/properties\/verity-stale-docs/, { status: 404, body: {} });
+    await expect(publishStaleDocs('PAY-20', '7', entry)).rejects.toThrow(/jira 404/); // the PUT goes to the same 404 route
+    routes.app.clear();
+    routes.app.set(/properties\/verity-stale-docs/, { status: 200, body: { value: { pages: [entry] } } });
+    await expect(publishStaleDocs('PAY-20', '7', entry)).resolves.toBeUndefined();
   });
 });
 

@@ -25,9 +25,11 @@ function fakeDeps(o: {
   const links = new Map<string, string[]>();
   const enqueued: string[] = [];
   const published: { issueKey: string; pageId: string; entry: unknown }[] = [];
+  const stale: { issueKey: string; pageId: string; entry: unknown }[] = [];
   const adopted: [string, number][] = [];
   const deps: ScanDeps = {
     publishDocs: async (issueKey, pageId, entry) => { published.push({ issueKey, pageId, entry }); },
+    publishStaleDocs: async (issueKey, pageId, entry) => { stale.push({ issueKey, pageId, entry }); },
     getPage: async (id) => o.pages[id],
     getIssues: async (keys) => keys.map((key) => ({ key, exists: true, resolution: null, updated: null, ...o.issues?.[key] })),
     isUserActive: async () => true,
@@ -66,7 +68,7 @@ function fakeDeps(o: {
       adoptVerifiedVersion: async (id, v) => { adopted.push([id, v]); },
     },
   };
-  return { deps, rows, conflicts, signals, links, enqueued, published, adopted };
+  return { deps, rows, facts, conflicts, signals, links, enqueued, published, stale, adopted };
 }
 
 const oldRunbook = page('1', 'Payments API Runbook', '<h2>payments-api</h2><table><tr><td>Port</td><td>8080</td></tr></table><p>Epic PAY-120</p>', 200);
@@ -194,5 +196,22 @@ describe('scanPage: versions', () => {
     f.rows.set('2', { ...f.rows.get('2')!, verifiedAt: daysAgo(1), verifiedVersion: null });
     await scanPage('2', f.deps, NOW);
     expect(f.adopted).toEqual([['2', 3]]);
+  });
+});
+
+describe('scanPage: finished Jira issues', () => {
+  it('a page older than a conflicting finished issue is listed on the issue, and withdrawn when the conflict goes', async () => {
+    const f = fakeDeps({ pages: { '7': page('7', 'fx-rates service', '<h2>fx-rates</h2><table><tbody><tr><td>Port</td><td>7104</td></tr></tbody></table>', 30) } });
+    await f.deps.db.upsertPageMeta({ pageId: 'jira:PAY-20', spaceKey: 'jira:PAY', title: 'PAY-20: Move fx-rates', url: 'https://x/browse/PAY-20',
+      lastModified: daysAgo(5), ownerId: null, version: null, lastEditorId: null });
+    f.facts.set('jira:PAY-20', [{ subject: 'fx-rates', attribute: 'port', value: '7204', normValue: '7204', excerpt: 'Port 7204' }]);
+    await scanPage('7', f.deps, NOW);
+    expect(f.stale).toEqual([{ issueKey: 'PAY-20', pageId: '7',
+      entry: { pageId: '7', title: 'fx-rates service', url: '/p/7', attribute: 'port', subject: 'fx-rates' } }]);
+    expect(f.signals.get('7')!.find((s) => s.kind === 'fact-conflict')!.message).toContain('a newer Jira issue says otherwise');
+
+    f.facts.set('jira:PAY-20', []);
+    await scanPage('7', f.deps, NOW);
+    expect(f.stale.at(-1)).toEqual({ issueKey: 'PAY-20', pageId: '7', entry: null });
   });
 });

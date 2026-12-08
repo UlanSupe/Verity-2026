@@ -15,6 +15,7 @@ export type ScanDeps = {
   isUserActive: typeof jira.isUserActive;
   projectKeys: typeof jira.projectKeys;
   publishDocs: typeof jira.publishDocs;
+  publishStaleDocs: typeof jira.publishStaleDocs;
   enqueue: (ids: string[]) => Promise<void>;
   db: Pick<typeof db, 'getSettings' | 'getPages' | 'upsertPageMeta' | 'setPageScore' | 'removePage' | 'replaceFacts' | 'factsMatching'
     | 'syncConflicts' | 'conflictsForPage' | 'replaceLinks' | 'replaceSignals' | 'twgLinksFor' | 'adoptVerifiedVersion'>;
@@ -101,5 +102,12 @@ export async function scanPage(pageId: string, deps: ScanDeps, now = new Date())
   ];
   for (const [key, e] of publish)
     await deps.publishDocs(key, pageId, e).catch((err) => console.warn(`verity: publishing to ${key} failed`, err));
+  // Finished issues this page is older than and still disagrees with list it on the issue; others withdraw it.
+  const stale = new Map(evidence.conflicts
+    .filter((c) => c.otherPageId.startsWith('jira:') && c.state !== 'dismissed' && page.lastModified < c.otherLastModified)
+    .map((c) => [c.otherPageId.slice(5), { pageId, title, url, attribute: c.attribute, subject: c.subject }] as const));
+  const withdrawn = [...before].filter((id) => id.startsWith('jira:') && !stale.has(id.slice(5))).map((id) => [id.slice(5), null] as const);
+  for (const [key, e] of [...stale, ...withdrawn])
+    await deps.publishStaleDocs(key, pageId, e).catch((err) => console.warn(`verity: publishing stale docs to ${key} failed`, err));
   return { ...stored!, trustScore: score, status, scannedAt: now };
 }
