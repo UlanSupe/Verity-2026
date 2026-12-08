@@ -14,13 +14,13 @@ export const WEIGHTS = {
 } as const;
 
 // Jira shows resolution names in the site language: English and Russian defaults.
-const ABANDONED = new Set([
+export const ABANDONED = new Set([
   "won't do", "won't fix", 'duplicate', 'cancelled', 'canceled', 'declined', 'obsolete',
   'дубликат', 'отклонено', 'отменено', 'не будет выполнено', 'не будет исправлено', 'устарело',
 ]);
 const DAY = 86_400_000;
 const days = (from: Date, to: Date) => Math.floor((to.getTime() - from.getTime()) / DAY);
-const isAbandoned = (resolution: string | null) => !!resolution && ABANDONED.has(resolution.toLowerCase());
+export const isAbandoned = (resolution: string | null) => !!resolution && ABANDONED.has(resolution.toLowerCase());
 
 /** One message for a signal kind: the first piece of evidence, plus how many more there are. */
 const summarize = (messages: string[]) => messages[0] + (messages.length > 1 ? ` (and ${messages.length - 1} more)` : '');
@@ -63,7 +63,7 @@ export function computeSignals(e: PageEvidence, now: Date, s: Settings): Signal[
     const weight = conflicts.some((c) => c.state === 'confirmed') ? WEIGHTS.conflictConfirmed : WEIGHTS.conflictOpen;
     // The other side's title and value are not stored: readers see them through redactConflicts only if allowed.
     out.push(signal('fact-conflict', weight,
-      conflicts.map((c) => `${c.attribute} of ${c.subject} is ${c.mine} here, but a newer page says otherwise`),
+      conflicts.map((c) => `${c.attribute} of ${c.subject} is ${c.mine} here, but a newer ${c.otherPageId.startsWith('jira:') ? 'Jira issue' : 'page'} says otherwise`),
       conflicts.map(({ otherPageId, subject, attribute, mine, state }) => ({ otherPageId, subject, attribute, mine, state }))));
   }
 

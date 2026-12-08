@@ -2,6 +2,7 @@ import { Queue } from '@forge/events';
 import * as db from '../data/db';
 import * as confluence from '../sources/confluence';
 import * as jira from '../sources/jira';
+import { scanIssue, type IssueScanDeps } from './scanIssue';
 import { scanPage, type ScanDeps } from './scanPage';
 
 const BATCH = 25;
@@ -36,12 +37,22 @@ export async function enqueuePages(ids: string[], cloudId: string): Promise<void
   }
 }
 
+/** A full sweep in the queue consumer (900 s): pages, gone pages and finished Jira issues. */
+export const requestSweep = (cloudId: string) => queue.push([{ body: { sweep: true, cloudId } }]);
+
 export const realDeps = (cloudId: string): ScanDeps => ({
   getPage: confluence.getPage,
   publishDocs: jira.publishDocs,
   getIssues: jira.getIssues,
   isUserActive: jira.isUserActive,
   projectKeys: jira.projectKeys,
+  enqueue: (ids) => enqueuePages(ids, cloudId),
+  db,
+});
+
+const issueDeps = (cloudId: string): IssueScanDeps => ({
+  getIssueForFacts: jira.getIssueForFacts,
+  getSettings: db.getSettings,
   enqueue: (ids) => enqueuePages(ids, cloudId),
   db,
 });
@@ -53,7 +64,7 @@ async function inScope(spaceKey: string | undefined): Promise<boolean> {
 
 async function fullSweep(cloudId: string): Promise<void> {
   await db.migrate();
-  const { spaces } = await db.getSettings();
+  const { spaces, projectBySpace } = await db.getSettings();
   const ids: string[] = [];
   const known = await db.allPageIds();
   for (const key of spaces === 'all' ? await confluence.listSpaceKeys() : spaces) {
@@ -63,6 +74,11 @@ async function fullSweep(cloudId: string): Promise<void> {
     }
     if (ids.length >= MAX_PAGES) break;
   }
+  // Finished Jira issues are fact sources too. Jira unreachable (null): the stored issues are rescanned like gone
+  // pages below, and scanIssue keeps them while it cannot reach Jira.
+  const mapped = Object.values(projectBySpace);
+  const issues = await jira.doneIssueKeys(mapped.length ? [...new Set(mapped)] : null);
+  ids.push(...(issues ?? []).map((k) => `jira:${k}`));
   // Pages Verity knows that are no longer listed (trashed, deleted, archived): their scan finds them gone and forgets them.
   // Trash/delete triggers would need the write:confluence-content scope, so removal waits for this sweep.
   const listed = new Set(ids);
@@ -80,7 +96,7 @@ export async function onPageChange(event: { content?: { id?: string | number; sp
 /** Install triggers cannot run long: the sweep itself runs in the queue consumer (900 s). */
 export async function onInstall(event: Ctx, context?: Ctx) {
   if (isJiraInstallation(event, context)) return;
-  await queue.push([{ body: { sweep: true, cloudId: cloudIdOf(event, context) } }]);
+  await requestSweep(cloudIdOf(event, context));
 }
 
 export async function dailySweep(event: Ctx, context?: Ctx) {
@@ -95,7 +111,8 @@ export async function scanConsumer(event: { body: { pageIds?: string[]; sweep?: 
   const deps = realDeps(event.body.cloudId);
   for (const id of pageIds) {
     try {
-      await scanPage(id, deps);
+      if (id.startsWith('jira:')) await scanIssue(id, issueDeps(event.body.cloudId));
+      else await scanPage(id, deps);
     } catch (e) {
       // One broken or deleted page must not stop the batch.
       console.error(`verity: scan of page ${id} failed`, e);

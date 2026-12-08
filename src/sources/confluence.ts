@@ -1,4 +1,5 @@
 import { asApp, asUser, assumeTrustedRoute, route } from '@forge/api';
+import * as jira from './jira';
 
 export type ConfluencePage = {
   pageId: string; spaceKey: string; title: string; url: string; storage: string;
@@ -98,8 +99,11 @@ export async function displayNames(ids: string[]): Promise<Record<string, string
 }
 
 /** Which of these pages the calling user can open. */
-export async function visiblePageIds(ids: string[]): Promise<Set<string>> {
-  const visible = new Set<string>();
+export async function visiblePageIds(all: string[]): Promise<Set<string>> {
+  // Finished Jira issues are stored as pseudo-pages "jira:KEY": the caller must be able to open the issue.
+  const issueKeys = all.filter((id) => id.startsWith('jira:')).map((id) => id.slice(5));
+  const visible = new Set([...(issueKeys.length ? await jira.canBrowse(issueKeys) : [])].map((k) => `jira:${k}`));
+  const ids = all.filter((id) => !id.startsWith('jira:'));
   for (let i = 0; i < ids.length; i += 250) {
     const params = new URLSearchParams({ limit: '250' });
     ids.slice(i, i + 250).forEach((id) => params.append('id', id));

@@ -36,6 +36,15 @@ function App() {
     }
   };
 
+  const scanJira = async () => {
+    try {
+      await invoke('scanJiraNow');
+      setMsg({ ok: true, text: 'Scan started. Finished Jira issues from the last 90 days are compared with your pages in a few minutes.' });
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    }
+  };
+
   const loadDemo = async () => {
     setDemoBusy(true);
     setDemoMsg(null);
@@ -102,6 +111,10 @@ function App() {
       <Stack space="space.100">
         <Heading size="small">Connections</Heading>
         <Inline space="space.100"><Text>Jira</Text>{conn ? <Lozenge appearance={conn.jira ? 'success' : 'removed'}>{conn.jira ? 'connected' : 'not available'}</Lozenge> : <Spinner size="small" />}</Inline>
+        <Inline space="space.100" alignBlock="center">
+          <Text color="color.text.subtle">Finished Jira issues are read once a day.</Text>
+          <Button appearance="subtle" isDisabled={!conn?.jira} onClick={scanJira}>Scan Jira now</Button>
+        </Inline>
         <Inline space="space.100"><Text>Teamwork Graph</Text>{conn ? <Lozenge appearance={conn.twg ? 'success' : 'moved'}>{conn.twg ? 'connected' : 'off — using page text'}</Lozenge> : <Spinner size="small" />}</Inline>
         <Text>
           MCP for external agents (Claude, Cursor): an org admin enables it in Atlassian Administration → Apps → Sites → Connected apps. Endpoint: <Code>https://mcp.atlassian.com/forge/&lt;appId&gt;</Code>

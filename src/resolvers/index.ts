@@ -6,7 +6,7 @@ import { readDeps, serviceDeps } from '../actions/rovo';
 import { createFixTask, markSuperseded, recordVerdict, saveSettings, verifyPage } from '../actions/service';
 import * as db from '../data/db';
 import { loadDemo, type Call } from '../demo/demo';
-import { cloudIdOf, enqueuePages } from '../scan/handlers';
+import { cloudIdOf, enqueuePages, requestSweep } from '../scan/handlers';
 import * as confluence from '../sources/confluence';
 import { badgeTitle, spaceIndex } from '../ui/format';
 import * as jira from '../sources/jira';
@@ -103,6 +103,13 @@ resolver.define('loadDemo', async (req: Req & { context: { moduleKey?: string } 
   if (req.context.moduleKey !== 'verity-settings') throw new Error('Demo data can only be loaded from Verity settings');
   if (!(await confluence.isConfluenceAdmin())) throw new Error('Forbidden: you need Confluence admin permission');
   return loadDemo(userCall, { projectKey: req.payload.projectKey, spaceKey: req.payload.spaceKey });
+});
+
+// Jira has no trigger into the Confluence installation's database: finished issues are read by the sweep.
+resolver.define('scanJiraNow', async (req: Req & { context: { moduleKey?: string } }) => {
+  if (req.context.moduleKey !== 'verity-settings') throw new Error('Scans can only be started from Verity settings');
+  if (!(await confluence.isConfluenceAdmin())) throw new Error('Forbidden: you need Confluence admin permission');
+  await requestSweep(cloudIdOf(req.context));
 });
 
 resolver.define('getConnections', async () => ({ jira: await jira.ping(), twg: await twg.ping() }));

@@ -123,6 +123,56 @@ export async function linkedDocs(issueKey: string): Promise<DocEntry[]> {
   return res.ok ? ((await res.json()).value?.pages ?? []) : [];
 }
 
+export type IssueForFacts = {
+  key: string; gone?: true; summary?: string; description?: unknown; done?: boolean; resolution?: string | null;
+  resolvedAt?: Date | null; project?: string; url?: string;
+};
+
+/** A finished issue's text, as the app. 404 → gone; any other failure → null, so the caller changes nothing. */
+export async function getIssueForFacts(key: string): Promise<IssueForFacts | null> {
+  try {
+    const res = await asApp().requestJira(route`/rest/api/3/issue/${key}?fields=summary,description,status,resolution,resolutiondate`);
+    if (res.status === 404) return { key, gone: true };
+    if (!res.ok) return null;
+    const { fields = {}, self } = await res.json();
+    return {
+      key, summary: fields.summary ?? '', description: fields.description ?? null,
+      done: fields.status?.statusCategory?.key === 'done', resolution: fields.resolution?.name ?? null,
+      resolvedAt: fields.resolutiondate ? new Date(fields.resolutiondate) : null,
+      project: key.slice(0, key.lastIndexOf('-')), url: `${new URL(self).origin}/browse/${key}`,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Issues finished in the last 90 days, in the given projects (null = all). null when Jira cannot be searched. */
+export async function doneIssueKeys(projects: string[] | null): Promise<string[] | null> {
+  const scope = projects ? ` AND project in (${projects.map((p) => `"${p.replace(/"/g, '')}"`).join(',')})` : '';
+  try {
+    const res = await asApp().requestJira(route`/rest/api/3/search/jql`, {
+      method: 'POST', headers: JSON_HEADERS,
+      body: JSON.stringify({ jql: `statusCategory = Done AND resolved >= -90d${scope}`, fields: ['summary'], maxResults: 200 }),
+    });
+    if (!res.ok) return null;
+    return ((await res.json()).issues ?? []).map((i: { key: string }) => i.key);
+  } catch {
+    return null;
+  }
+}
+
+/** The keys the calling user may open. Any failure hides the issue. */
+export async function canBrowse(keys: string[]): Promise<Set<string>> {
+  const ok = await Promise.all(keys.map(async (key) => {
+    try {
+      return (await asUser().requestJira(route`/rest/api/3/issue/${key}?fields=summary`)).ok;
+    } catch {
+      return false;
+    }
+  }));
+  return new Set(keys.filter((_, i) => ok[i]));
+}
+
 /** True when the app can reach Jira on this site. */
 export async function ping(): Promise<boolean> {
   try {

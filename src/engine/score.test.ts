@@ -17,6 +17,11 @@ const kinds = (e: PageEvidence) => computeSignals(e, NOW, S).map((s) => s.kind).
 const weightOf = (e: PageEvidence, k: string) => computeSignals(e, NOW, S).find((s) => s.kind === k)?.weight;
 
 describe('trust score', () => {
+  it('a conflict with a newer Jira issue names the issue as the source, generically', () => {
+    const sig = computeSignals(ev({ conflicts: [conflict({ otherPageId: 'jira:PAY-20', subject: 'fx-rates', mine: '7104', theirs: '7204' })] }), NOW, S);
+    expect(sig.find((s) => s.kind === 'fact-conflict')?.message).toBe('port of fx-rates is 7104 here, but a newer Jira issue says otherwise');
+  });
+
   it('clean recently verified page → 100 trusted (bonus clamps)', () => {
     expect(scoreFrom(computeSignals(ev(), NOW, S))).toEqual({ score: 100, status: 'trusted' });
   });

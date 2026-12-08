@@ -25,7 +25,7 @@ vi.mock('@forge/api', () => ({
   }),
 }));
 
-const { getIssues } = await import('./jira');
+const { getIssues, getIssueForFacts, doneIssueKeys } = await import('./jira');
 const { getPageGraph } = await import('./twg');
 const { visiblePageIds, isConfluenceAdmin } = await import('./confluence');
 
@@ -39,6 +39,37 @@ describe('jira adapter', () => {
       { key: 'PAY-1', exists: true, resolution: "Won't Do", updated: new Date('2026-11-20T00:00:00.000Z') },
       { key: 'PAY-404', exists: false, resolution: null, updated: null },
     ]);
+  });
+
+  it('visiblePageIds: jira: ids are checked with a Jira browse call, the rest with Confluence', async () => {
+    routes.user.set(/wiki\/api\/v2\/pages/, { status: 200, body: { results: [{ id: 123 }] } });
+    routes.user.set(/issue\/PAY-20\b/, { status: 200, body: { key: 'PAY-20' } });
+    routes.user.set(/issue\/PAY-21\b/, { status: 403, body: {} });
+    expect(await visiblePageIds(['123', 'jira:PAY-20', 'jira:PAY-21'])).toEqual(new Set(['123', 'jira:PAY-20']));
+  });
+
+  it('getIssueForFacts: done issue, gone issue, unreachable Jira', async () => {
+    routes.app.set(/issue\/PAY-20\b/, { status: 200, body: {
+      key: 'PAY-20', self: 'https://x.atlassian.net/rest/api/3/issue/10020',
+      fields: { summary: 'Move', description: { type: 'doc' }, status: { statusCategory: { key: 'done' } }, resolution: { name: 'Done' }, resolutiondate: '2026-11-20T00:00:00.000+0000' },
+    } });
+    routes.app.set(/issue\/PAY-404\b/, { status: 404, body: {} });
+    expect(await getIssueForFacts('PAY-20')).toEqual({
+      key: 'PAY-20', summary: 'Move', description: { type: 'doc' }, done: true, resolution: 'Done',
+      resolvedAt: new Date('2026-11-20T00:00:00.000Z'), project: 'PAY', url: 'https://x.atlassian.net/browse/PAY-20',
+    });
+    expect(await getIssueForFacts('PAY-404')).toEqual({ key: 'PAY-404', gone: true });
+    routes.app.clear();
+    routes.app.set(/issue\/PAY-20\b/, { status: 500, body: {} });
+    expect(await getIssueForFacts('PAY-20')).toBeNull();
+  });
+
+  it('doneIssueKeys: keys from JQL search, null on failure', async () => {
+    routes.app.set(/search\/jql/, { status: 200, body: { issues: [{ key: 'PAY-20' }, { key: 'PAY-21' }] } });
+    expect(await doneIssueKeys(['PAY'])).toEqual(['PAY-20', 'PAY-21']);
+    routes.app.clear();
+    routes.app.set(/search\/jql/, { status: 400, body: {} });
+    expect(await doneIssueKeys(null)).toBeNull();
   });
 
   it('getIssues: Jira 403 or network failure → null (signals skipped, never dead-reference)', async () => {
