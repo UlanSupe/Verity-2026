@@ -31,11 +31,13 @@ function fakeDeps(issue: IssueForFacts | null, projectBySpace: Record<string, st
   const written: string[] = [];
   const synced: ConflictCandidate[][] = [];
   const enqueued: string[] = [];
+  const withdrawn: [string, string][] = [];
   const conflicts = new Map<string, ConflictCandidate>();
   const deps: IssueScanDeps = {
     getIssueForFacts: async () => issue,
     getSettings: async () => ({ ...DEFAULT_SETTINGS, projectBySpace }),
     enqueue: async (ids) => { enqueued.push(...ids); },
+    publishStaleDocs: async (key, pageId, entry) => { if (entry === null) withdrawn.push([key, pageId]); },
     db: {
       getPages: async () => [],
       upsertPageMeta: async (m) => { metas.push(m); written.push('meta'); },
@@ -52,7 +54,7 @@ function fakeDeps(issue: IssueForFacts | null, projectBySpace: Record<string, st
       })),
     },
   };
-  return { deps, metas, removed, written, synced, enqueued };
+  return { deps, metas, removed, written, synced, enqueued, withdrawn, conflicts };
 }
 
 describe('scanIssue', () => {
@@ -82,8 +84,19 @@ describe('scanIssue', () => {
       expect(f.removed).toEqual(['jira:PAY-20']);
       expect(f.enqueued).toEqual(['7']);
       expect(f.written).toEqual([]);
+      // The page is no longer stale because of this issue: the issue panel must stop listing it.
+      expect(f.withdrawn).toEqual(name === 'gone' ? [] : [['PAY-20', '7']]);
     });
   }
+
+  it('an edited description that drops the conflict withdraws the page from the issue panel', async () => {
+    const f = fakeDeps(doneIssue);
+    await scanIssue('jira:PAY-20', f.deps, NOW);
+    f.deps.db.factsMatching = async () => [];
+    f.deps.db.syncConflicts = async () => { f.conflicts.clear(); };
+    await scanIssue('jira:PAY-20', f.deps, NOW);
+    expect(f.withdrawn).toEqual([['PAY-20', '7']]);
+  });
 
   it('a mapped project counts', async () => {
     const f = fakeDeps(doneIssue, { PAYDEMO: 'PAY' });

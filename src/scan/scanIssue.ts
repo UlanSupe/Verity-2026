@@ -11,8 +11,15 @@ export type IssueScanDeps = {
   getIssueForFacts: typeof jira.getIssueForFacts;
   getSettings: typeof db.getSettings;
   enqueue: (ids: string[]) => Promise<void>;
+  publishStaleDocs: typeof jira.publishStaleDocs;
   db: Pick<typeof db, 'getPages' | 'upsertPageMeta' | 'removePage' | 'replaceFacts' | 'factsMatching' | 'syncConflicts' | 'conflictsForPage'>;
 };
+
+/** Pages no longer stale because of this issue leave its panel list; their own scan only sees conflicts that still exist. */
+async function withdraw(deps: IssueScanDeps, key: string, pageIds: string[]): Promise<void> {
+  for (const p of pageIds.filter((p) => !p.startsWith('jira:')))
+    await deps.publishStaleDocs(key, p, null).catch((err) => console.warn(`verity: withdrawing ${p} from ${key} failed`, err));
+}
 
 const otherSide = (id: string, c: { pageA: string; pageB: string }) => (c.pageA === id ? c.pageB : c.pageA);
 
@@ -30,6 +37,7 @@ export async function scanIssue(id: string, deps: IssueScanDeps, now = new Date(
   if (!counts) {
     const dependents = await deps.db.removePage(id);
     if (dependents.length) await deps.enqueue(dependents);
+    if (!issue.gone) await withdraw(deps, key, dependents); // a deleted issue has no panel left
     return;
   }
   const lastModified = issue.resolvedAt ?? now;
@@ -53,4 +61,5 @@ export async function scanIssue(id: string, deps: IssueScanDeps, now = new Date(
   const moved = !!previous && previous.lastModified.getTime() !== lastModified.getTime();
   const changed = [...new Set([...before, ...after])].filter((p) => moved || before.has(p) !== after.has(p));
   if (changed.length) await deps.enqueue(changed);
+  await withdraw(deps, key, [...before].filter((p) => !after.has(p)));
 }

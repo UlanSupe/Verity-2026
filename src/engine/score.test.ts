@@ -20,6 +20,8 @@ describe('trust score', () => {
   it('a conflict with a newer Jira issue names the issue as the source, generically', () => {
     const sig = computeSignals(ev({ conflicts: [conflict({ otherPageId: 'jira:PAY-20', subject: 'fx-rates', mine: '7104', theirs: '7204' })] }), NOW, S);
     expect(sig.find((s) => s.kind === 'fact-conflict')?.message).toBe('port of fx-rates is 7104 here, but a newer Jira issue says otherwise');
+    // Stored evidence is returned to anyone who can see the page: it must not name the issue (or a restricted page).
+    expect(JSON.stringify(sig)).not.toContain('PAY-20');
   });
 
   it('clean recently verified page → 100 trusted (bonus clamps)', () => {

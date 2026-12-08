@@ -64,7 +64,8 @@ export function computeSignals(e: PageEvidence, now: Date, s: Settings): Signal[
     // The other side's title and value are not stored: readers see them through redactConflicts only if allowed.
     out.push(signal('fact-conflict', weight,
       conflicts.map((c) => `${c.attribute} of ${c.subject} is ${c.mine} here, but a newer ${c.otherPageId.startsWith('jira:') ? 'Jira issue' : 'page'} says otherwise`),
-      conflicts.map(({ otherPageId, subject, attribute, mine, state }) => ({ otherPageId, subject, attribute, mine, state }))));
+      // No other page id: stored evidence reaches anyone who can see this page, the other side may be restricted.
+      conflicts.map(({ subject, attribute, mine, state }) => ({ subject, attribute, mine, state }))));
   }
 
   const verifiedDaysAgo = e.verifiedAt ? days(e.verifiedAt, now) : null;

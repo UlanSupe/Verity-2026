@@ -53,6 +53,7 @@ export const realDeps = (cloudId: string): ScanDeps => ({
 
 const issueDeps = (cloudId: string): IssueScanDeps => ({
   getIssueForFacts: jira.getIssueForFacts,
+  publishStaleDocs: jira.publishStaleDocs,
   getSettings: db.getSettings,
   enqueue: (ids) => enqueuePages(ids, cloudId),
   db,
