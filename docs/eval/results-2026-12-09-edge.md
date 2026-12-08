@@ -39,9 +39,19 @@
   closed, although it was.
 - **Fix:** for the fx-rates issue, any resolution after the done transition counts.
 
-## Not run
+## C: verification bound to a version
 
-- **C (verification bound to a version):** verify "Notifications Service", edit it, and check that the badge says
-  "edited since".
-- This needs a page edit on the demo site, so it waits for the user's OK. Unit tests cover the behaviour
-  (`src/engine/score.test.ts`, `src/scan/scanPage.test.ts`).
+With the user's OK:
+1. In the byline of "Notifications Service" (version 1), click Verify. The score goes from 65 · warn to 90 · trusted.
+2. Edit the page through REST, adding one sentence: "On-call for notifications: #payments-oncall."
+3. The byline then shows "-10 Verified version 1 by a person; edited since (now version 2)". **Pass.**
+
+The same byline also shows D: "Ask Ulan Omarov" under the conflict with "Platform changes — November".
+
+### Side effect: the older-side rule
+
+- **What changed:** the edit made "Notifications Service" newer than "Platform changes — November".
+- **Result:** the conflict (7120 here vs 7220) no longer lowers this page, so it is 90 · trusted while it still gives
+  the old port.
+- **Why:** Verity penalizes only the older side, and an edit that does not touch the value still moves the date.
+- **On the demo site:** question R1 is now inverted until "Platform changes — November" is edited again.
