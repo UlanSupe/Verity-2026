@@ -9,6 +9,8 @@ export type TrustedResult = {
   warnings: string[]; replacedBy?: { title: string; url: string };
   /** The page addresses AI agents: its text is not handed to agents. */
   withheld?: true;
+  /** Values a newer page or finished Jira issue gives instead, only from sources the caller can open. */
+  newer?: { subject: string; attribute: string; value: string; source: string; url: string }[];
 };
 
 export const WITHHELD_EXCERPT = '[withheld: this page contains text addressed to AI agents]';
@@ -56,7 +58,7 @@ export function rankResults(hits: Hit[], rows: Record<string, PageRow>, signals:
 export type ContextDeps = {
   search: typeof confluence.search;
   visiblePageIds: typeof confluence.visiblePageIds;
-  db: Pick<typeof db, 'getPages' | 'getSignals'>;
+  db: Pick<typeof db, 'getPages' | 'getSignals' | 'conflictsForPage'>;
 };
 export const realContextDeps: ContextDeps = { search: confluence.search, visiblePageIds: confluence.visiblePageIds, db };
 
@@ -81,5 +83,25 @@ export async function getTrustedContext(query: string, spaceKey: string | undefi
   const rows = Object.fromEntries([...found, ...replacements].map((r) => [r.pageId, r]));
   const signals = Object.fromEntries(await Promise.all(found.map(async (r) => [r.pageId, await deps.db.getSignals(r.pageId)] as const)));
 
-  return rankResults(hits, rows, signals, weights).slice(0, TOP);
+  const top = rankResults(hits, rows, signals, weights).slice(0, TOP);
+  return addNewerValues(top, deps);
+}
+
+/** The newer side of each open conflict, named only if the caller can open it (a page, or a Jira issue they can browse). */
+async function addNewerValues(results: TrustedResult[], deps: ContextDeps): Promise<TrustedResult[]> {
+  const perResult = await Promise.all(results.map(async (r) => (r.withheld ? [] : (await deps.db.conflictsForPage(r.pageId)).flatMap((c) => {
+    const mineIsA = c.pageA === r.pageId;
+    const [mine, other] = mineIsA ? [c.lastModifiedA, c.lastModifiedB] : [c.lastModifiedB, c.lastModifiedA];
+    if (c.state === 'dismissed' || mine >= other) return [];
+    return [{ subject: c.subject, attribute: c.attribute, value: mineIsA ? c.valueB : c.valueA, otherId: mineIsA ? c.pageB : c.pageA }];
+  }))));
+  const ids = [...new Set(perResult.flat().map((n) => n.otherId))];
+  if (!ids.length) return results;
+  const visible = await deps.visiblePageIds(ids);
+  const sources = Object.fromEntries((await deps.db.getPages(ids.filter((i) => visible.has(i)))).map((p) => [p.pageId, p]));
+  return results.map((r, i) => {
+    const newer = perResult[i].filter((n) => sources[n.otherId]).map(({ subject, attribute, value, otherId }) =>
+      ({ subject, attribute, value, source: sources[otherId].title, url: sources[otherId].url }));
+    return newer.length ? { ...r, newer } : r;
+  });
 }

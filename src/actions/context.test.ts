@@ -59,7 +59,7 @@ describe('search relevance', () => {
     const notes = { pageId: 'notes', title: 'Platform changes', url: '/p/n', excerpt: 'notifications Port 7220' };
     const common = Array.from({ length: 25 }, (_, i) => ({ pageId: `c${i}`, title: `Customer service ${i}`, url: `/p/c${i}`, excerpt: 'service port' }));
     const search = vi.fn(async (cql: string, _limit: number) => (cql.includes('"notifications"') ? [notes] : common));
-    const deps = { search, visiblePageIds: vi.fn(async () => new Set<string>()), db: { getPages: vi.fn(async () => []), getSignals: vi.fn(async () => []) } };
+    const deps = { search, visiblePageIds: vi.fn(async () => new Set<string>()), db: { getPages: vi.fn(async () => []), getSignals: vi.fn(async () => []), conflictsForPage: vi.fn(async () => []) } };
     const r = await getTrustedContext('What port does the notifications service use?', 'PAYDEMO', deps as any);
     expect(search.mock.calls.map((c) => c[0])).toEqual([
       'type = page AND text ~ "port" AND space = "PAYDEMO"',
@@ -67,6 +67,36 @@ describe('search relevance', () => {
       'type = page AND text ~ "service" AND space = "PAYDEMO"',
     ]);
     expect(r[0].pageId).toBe('notes');
+  });
+});
+
+describe('newer values', () => {
+  const fx = { pageId: '7', title: 'fx-rates service', url: '/p/7', excerpt: 'fx-rates Port 7104' };
+  const conflict = (other: string, o: object = {}) => ({
+    id: 1, pageA: other, pageB: '7', titleA: 'PAY-20: Move fx-rates', titleB: 'fx-rates service',
+    lastModifiedA: new Date(2000), lastModifiedB: new Date(1000), subject: 'fx-rates', attribute: 'port',
+    valueA: '7204', valueB: '7104', state: 'open', editorA: null, editorB: null, ownerA: null, ownerB: null, ...o,
+  });
+  const deps = (visible: string[], c: object) => ({
+    search: vi.fn(async () => [fx]),
+    visiblePageIds: vi.fn(async (ids: string[]) => new Set(ids.filter((i) => visible.includes(i)))),
+    db: {
+      getPages: vi.fn(async (ids: string[]) => ids.map((i) => (i === '7' ? row('7', 65, 'warn') : row(i, 0, null, { title: 'PAY-20: Move fx-rates', url: 'https://x/browse/PAY-20' })))),
+      getSignals: vi.fn(async () => []), conflictsForPage: vi.fn(async () => [c]),
+    },
+  });
+
+  it('a page gets the newer value from a conflicting issue the caller can open', async () => {
+    const r = await getTrustedContext('What port does fx-rates use?', undefined, deps(['jira:PAY-20'], conflict('jira:PAY-20')) as any);
+    expect(r[0].newer).toEqual([{ subject: 'fx-rates', attribute: 'port', value: '7204', source: 'PAY-20: Move fx-rates', url: 'https://x/browse/PAY-20' }]);
+  });
+
+  it('nothing is named when the caller cannot open the newer side, or the page is the newer side, or it was dismissed', async () => {
+    for (const [visible, c] of [[[], conflict('jira:PAY-20')], [['9'], conflict('9', { lastModifiedA: new Date(500) })],
+      [['9'], conflict('9', { state: 'dismissed' })]] as const) {
+      const r = await getTrustedContext('What port does fx-rates use?', undefined, deps([...visible], c) as any);
+      expect(r[0].newer).toBeUndefined();
+    }
   });
 });
 
