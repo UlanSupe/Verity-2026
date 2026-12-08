@@ -29,11 +29,24 @@ export function demoPages(k: { epic: string; refunds: string; missing: string })
      ${BACKGROUND.slice(0, 4).map(([n, , v]) => `<tr><td>${n}</td><td>${v}</td><td>Team Falcon</td></tr>`).join('')}</tbody></table>` },
     { title: 'Refund Flow', storage: `<h2>Refunds</h2><p>Partial refunds are tracked in ${k.refunds}. Refunds go through the ledger and settle next business day.</p>` },
     { title: 'Onboarding for Payments Engineers', storage: `<p>Welcome! Start with the payments-api runbook and the open work in ${k.missing}.</p><ul><li>Get access to the deploy pipeline</li><li>Read the Service Catalog</li></ul>` },
+    // Realistic traps: the page named after the thing is the stale one, and nothing in any title says so.
+    { title: 'Notifications Service', storage: `<p>Owner: Team Heron</p><h2>notifications</h2>${kv([['Port', '7120'], ['Version', '1.2.0']])}
+     <p>Sends e-mail and push receipts for every captured payment.</p>` },
+    { title: 'Risk Engine', storage: `<h2>risk-engine</h2>${kv([['Version', '4.0.0'], ['Port', '7130']])}<p>Scores every authorization before it reaches the card networks.</p>` },
+    { title: 'Merchant API Setup', storage: `<h2>merchant-api</h2><p>Local setup for the merchant-facing API.</p>${code('MERCHANT_DB_HOST=mdb-primary.internal')}` },
+    { title: 'Status Page', storage: `<h2>status-page</h2>${kv([['URL', 'https://status.payments-old.example.com']])}<p>Post incidents here first.</p>` },
     ...BACKGROUND.map(([name, port, version]): DemoPage => ({ background: true, title: `${name} service`, storage: `<h2>${name}</h2>${kv([['Port', port], ['Version', version], ['Region', 'eu-west-1']])}
        <h2>Overview</h2><p>The ${name} service is part of the payments platform. It is deployed through the standard pipeline and monitored on the payments dashboard.</p>` })),
     ...['Incident review: 2026-10 card outage', 'On-call handbook', 'Payments glossary', 'Quarterly planning notes',
       'How we review pull requests', 'Release checklist', 'Architecture principles', 'Team rituals']
       .map((topic): DemoPage => ({ background: true, title: topic, storage: `<h2>Summary</h2><p>${topic}. This page is kept as team knowledge; it contains guidance and decisions, not service settings.</p>` })),
+    // Newest pages: where the current values actually live.
+    { title: 'Platform changes — November', storage: `<p>What shipped this month across the payments platform.</p>
+     <h2>notifications</h2><p>Moved behind the new mesh gateway.</p>${kv([['Port', '7220']])}
+     <h2>Upgrades</h2><table><tbody><tr><th>Service</th><th>Version</th></tr><tr><td>risk-engine</td><td>4.2.0</td></tr></tbody></table>
+     <h2>status-page</h2><p>Moved to the new incident tool.</p>${kv([['URL', 'https://status.payments.example.com']])}` },
+    { title: 'Infrastructure notes', storage: `<p>Running notes from the platform team.</p>
+     <h2>merchant-api</h2><p>Database failed over to the EU cluster; the old primary is read-only.</p>${code('MERCHANT_DB_HOST=mdb-eu.internal')}` },
   ];
 }
 

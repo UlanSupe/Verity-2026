@@ -20,9 +20,14 @@ const pairs = conflicts.map((c) => `${[title(c.pageA), title(c.pageB)].sort().jo
 describe('demo space calibration', () => {
   it('finds exactly the planted conflicts', () => {
     expect(pairs).toEqual([
+      'Infrastructure notes <> Merchant API Setup :: merchant-api/merchant_db_host',
       'Ledger Service <> Service Catalog :: ledger/version',
+      'Notifications Service <> Platform changes — November :: notifications/port',
       'Payments API Runbook <> Payments API Runbook v2 :: payments-api/payments_db_host',
       'Payments API Runbook <> Payments API Runbook v2 :: payments-api/port',
+      // Realistic traps: the newer value lives on a page whose title gives nothing away.
+      'Platform changes — November <> Risk Engine :: risk-engine/version',
+      'Platform changes — November <> Status Page :: status-page/url',
     ]);
   });
 

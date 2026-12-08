@@ -112,7 +112,7 @@ function App() {
         <Heading size="small">Demo data</Heading>
         <Text color="color.text.subtle">
           Try Verity on a story with planted problems: a runbook built on an epic closed as Won't Do, and two runbooks
-          that give payments-api different ports. Creates 3 issues in the Jira project and 26 pages in the space, as you.
+          that give payments-api different ports. Creates 3 issues in the Jira project and 32 pages in the space, as you.
           Use an empty space and a test project. Running it again only adds what is missing.
         </Text>
         <Inline space="space.100" alignBlock="end">
