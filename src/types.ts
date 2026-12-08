@@ -19,7 +19,8 @@ export type SignalKind =
   | 'fact-conflict'
   | 'superseded'
   | 'stale-verification'
-  | 'dead-reference';
+  | 'dead-reference'
+  | 'agent-instructions';
 export type Signal = { kind: SignalKind; weight: number; message: string; evidence: Record<string, unknown> };
 export type TrustStatus = 'trusted' | 'warn' | 'risk';
 
@@ -42,6 +43,8 @@ export type PageEvidence = {
   supersededBy: { pageId: string } | null;
   verifiedAt: Date | null;
   source: 'twg' | 'text';
+  /** What in the page addresses an AI agent (findAgentInstructions); empty when nothing does. */
+  agentInstructions: string[];
 };
 
 export type Settings = {

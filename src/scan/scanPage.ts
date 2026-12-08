@@ -2,6 +2,7 @@ import * as db from '../data/db';
 import type { PageRow } from '../data/db';
 import { diffFacts } from '../engine/conflicts';
 import { extractFacts } from '../engine/facts';
+import { findAgentInstructions } from '../engine/injection';
 import { parsePage } from '../engine/parse';
 import { computeSignals, scoreFrom } from '../engine/score';
 import * as confluence from '../sources/confluence';
@@ -39,7 +40,9 @@ export async function scanPage(pageId: string, deps: ScanDeps, now = new Date())
 
   // Facts and conflicts.
   const parsed = parsePage(page.storage);
-  const facts = extractFacts(parsed, page.title);
+  // A page that addresses AI agents contributes no facts: it must not be able to make a correct page look stale.
+  const agentInstructions = findAgentInstructions(page.storage);
+  const facts = agentInstructions.length ? [] : extractFacts(parsed, page.title);
   await deps.db.replaceFacts(pageId, facts);
   const before = new Set((await deps.db.conflictsForPage(pageId)).map((c) => otherSide(pageId, c)));
   const others = await deps.db.factsMatching(facts.map(({ subject, attribute }) => ({ subject, attribute })));
@@ -74,6 +77,7 @@ export async function scanPage(pageId: string, deps: ScanDeps, now = new Date())
     supersededBy: stored?.supersededBy ? { pageId: stored.supersededBy } : null,
     verifiedAt: stored?.verifiedAt ?? null,
     source: twgKeys.length ? 'twg' : 'text',
+    agentInstructions,
   };
   const signals = computeSignals(evidence, now, settings).map((s) =>
     (LINK_KINDS.has(s.kind) ? { ...s, evidence: { ...s.evidence, source: evidence.source } } : s));

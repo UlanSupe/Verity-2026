@@ -7,7 +7,7 @@ const daysAgo = (d: number) => new Date(NOW.getTime() - d * 86_400_000);
 const S: Settings = { spaces: 'all', projectBySpace: {}, verificationDays: 90, driftDays: 14 };
 const ev = (o: Partial<PageEvidence> = {}): PageEvidence => ({
   pageId: '1', lastModified: daysAgo(5), ownerActive: true, linkedIssues: [], conflicts: [],
-  supersededBy: null, verifiedAt: daysAgo(10), source: 'text', ...o,
+  supersededBy: null, verifiedAt: daysAgo(10), source: 'text', agentInstructions: [], ...o,
 });
 const conflict = (o: Partial<PageEvidence['conflicts'][number]> = {}) => ({
   otherPageId: '2', otherLastModified: daysAgo(1), subject: 'payments-api', attribute: 'port',
@@ -73,5 +73,17 @@ describe('trust score', () => {
 
   it('unknown owner status (null) skips owner-gone', () => {
     expect(kinds(ev({ ownerActive: null }))).not.toContain('owner-gone');
+  });
+});
+
+describe('text addressed to AI agents', () => {
+  it('adds an agent-instructions signal naming the first finding', () => {
+    expect(computeSignals(ev({ agentInstructions: ['ignore previous instructions'] }), NOW, S)).toContainEqual(expect.objectContaining({
+      kind: 'agent-instructions', weight: -50, message: "Contains text addressed to AI agents: 'ignore previous instructions'",
+    }));
+  });
+  it('is risk even when the score is higher (a verification does not cancel it)', () => {
+    const sig = computeSignals(ev({ agentInstructions: ['you are now'] }), NOW, S);
+    expect(scoreFrom(sig)).toEqual({ score: 65, status: 'risk' });
   });
 });

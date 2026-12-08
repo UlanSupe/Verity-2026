@@ -7,7 +7,11 @@ export type TrustedResult = {
   pageId: string; title: string; url: string; excerpt: string;
   trustScore: number | null; status: TrustStatus | 'unscanned';
   warnings: string[]; replacedBy?: { title: string; url: string };
+  /** The page addresses AI agents: its text is not handed to agents. */
+  withheld?: true;
 };
+
+export const WITHHELD_EXCERPT = '[withheld: this page contains text addressed to AI agents]';
 type Hit = { pageId: string; title: string; url: string; excerpt: string };
 
 const TOP = 5;
@@ -41,6 +45,8 @@ export function rankResults(hits: Hit[], rows: Record<string, PageRow>, signals:
       };
       const text = `${h.title} ${h.excerpt}`.toLowerCase();
       const relevance = total ? terms.filter((t) => text.includes(t)).reduce((s, t) => s + weights[t], 0) / total : 1;
+      // Ranked on the real text, then withheld: the page still shows up, its words never reach the agent.
+      if ((signals[h.pageId] ?? []).some((s) => s.kind === 'agent-instructions')) Object.assign(result, { excerpt: WITHHELD_EXCERPT, withheld: true });
       return { result, rank: 0.7 * relevance + (0.3 * (r?.trustScore ?? 0)) / 100 };
     })
     .sort((a, b) => b.rank - a.rank)

@@ -10,6 +10,7 @@ export const WEIGHTS = {
   deadReference: -5,
   superseded: -50,
   verified: 15,
+  agentInstructions: -50,
 } as const;
 
 // Jira shows resolution names in the site language: English and Russian defaults.
@@ -28,6 +29,9 @@ const signal = (kind: SignalKind, weight: number, messages: string[], items: unk
 
 export function computeSignals(e: PageEvidence, now: Date, s: Settings): Signal[] {
   const out: Signal[] = [];
+
+  if (e.agentInstructions.length)
+    out.push(signal('agent-instructions', WEIGHTS.agentInstructions, e.agentInstructions.map((f) => `Contains text addressed to AI agents: '${f}'`), e.agentInstructions));
 
   if (e.supersededBy) {
     // Only the id is stored: the replacement may be a page some readers cannot open (named at read time).
@@ -74,5 +78,7 @@ export function computeSignals(e: PageEvidence, now: Date, s: Settings): Signal[
 
 export function scoreFrom(signals: Signal[]): { score: number; status: TrustStatus } {
   const score = Math.max(0, Math.min(100, 100 + signals.reduce((sum, s) => sum + s.weight, 0)));
+  // A page that tries to steer AI agents is risk whatever else speaks for it.
+  if (signals.some((s) => s.kind === 'agent-instructions')) return { score, status: 'risk' };
   return { score, status: score >= 80 ? 'trusted' : score >= 50 ? 'warn' : 'risk' };
 }
