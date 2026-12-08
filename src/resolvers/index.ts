@@ -1,12 +1,12 @@
 import { asUser, assumeTrustedRoute } from '@forge/api';
 import Resolver from '@forge/resolver';
-import { redactConflicts } from '../access/visibility';
+import { hiddenSides, redactConflicts } from '../access/visibility';
 import { pageTrust } from '../actions/readModel';
 import { readDeps, serviceDeps } from '../actions/rovo';
 import { createFixTask, markSuperseded, recordVerdict, saveSettings, verifyPage } from '../actions/service';
 import * as db from '../data/db';
 import { loadDemo, type Call } from '../demo/demo';
-import { cloudIdOf } from '../scan/handlers';
+import { cloudIdOf, enqueuePages } from '../scan/handlers';
 import * as confluence from '../sources/confluence';
 import { badgeTitle, spaceIndex } from '../ui/format';
 import * as jira from '../sources/jira';
@@ -58,6 +58,11 @@ resolver.define('getSpaceHealth', async (req: Req & { context: { extension?: { s
   const scored = seen.filter((r) => r.trustScore != null);
   const atRisk = scored.filter((r) => r.status !== 'trusted').sort((a, b) => a.trustScore! - b.trustScore!).slice(0, 20);
   const openConflicts = await db.conflictsForSpace(spaceKey, 'open');
+  const sidesVisible = await confluence.visiblePageIds([...new Set(openConflicts.flatMap((c) => [c.pageA, c.pageB]))]);
+  // Rescan on view: a trashed page's scan forgets it and its conflicts.
+  // ponytail: a restricted (not gone) page is requeued on every view; remember "checked recently" if that costs too much.
+  const hidden = hiddenSides(openConflicts, sidesVisible);
+  if (hidden.length) await enqueuePages(hidden, cloudIdOf(req.context));
   return {
     index: spaceIndex(scored.map((r) => r.trustScore!)),
     counts: {
@@ -68,7 +73,7 @@ resolver.define('getSpaceHealth', async (req: Req & { context: { extension?: { s
     riskPages: await Promise.all(atRisk.map(async (r) => ({
       ...r, topWarning: (await db.getSignals(r.pageId)).filter((s) => s.weight < 0).sort((a, b) => a.weight - b.weight)[0]?.message ?? '',
     }))),
-    conflicts: redactConflicts(openConflicts, await confluence.visiblePageIds([...new Set(openConflicts.flatMap((c) => [c.pageA, c.pageB]))])),
+    conflicts: redactConflicts(openConflicts, sidesVisible),
     progress: await db.getScanProgress(),
   };
 });

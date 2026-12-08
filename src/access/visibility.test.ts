@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@forge/sql', () => ({ sql: {}, migrationRunner: {} }));
-const { redactConflicts } = await import('./visibility');
+const { redactConflicts, hiddenSides } = await import('./visibility');
 type ConflictRow = import('../data/db').ConflictRow;
 
 const row = (a: string, titleA: string, valueA: string, b: string, titleB: string, valueB: string): ConflictRow => ({
@@ -26,5 +26,12 @@ describe('redactConflicts', () => {
     const [c] = redactConflicts([row('1', 'A', 'x', '2', 'B', 'y')], new Set(['1', '2']), '2');
     expect(c.mine.pageId).toBe('2');
     expect(c.other).toEqual({ pageId: '1', title: 'A', value: 'x' });
+  });
+});
+
+describe('hiddenSides', () => {
+  it('lists conflict pages the caller cannot open (trashed pages show up here until a scan forgets them), once each', () => {
+    const rows = [row('1', 'Runbook v2', '9090', 'gone', 'Copy', '8080'), row('2', 'Runbook', '8080', 'gone', 'Copy', '9090'), row('1', 'v2', '9090', '2', 'Runbook', '8080')];
+    expect(hiddenSides(rows, new Set(['1', '2']))).toEqual(['gone']);
   });
 });

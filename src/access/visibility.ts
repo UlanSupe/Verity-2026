@@ -24,3 +24,9 @@ export function redactConflicts(rows: ConflictRow[], visible: Set<string>, persp
     }];
   });
 }
+
+/** Conflict pages the caller cannot open: restricted, or trashed/deleted (Verity is not told about those, since the
+ *  trash events need a write scope). Scanning them makes Verity forget the gone ones. */
+export function hiddenSides(rows: ConflictRow[], visible: Set<string>): string[] {
+  return [...new Set(rows.flatMap((r) => [r.pageA, r.pageB]))].filter((id) => !visible.has(id));
+}
