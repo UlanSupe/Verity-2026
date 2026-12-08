@@ -54,4 +54,7 @@ The same byline also shows D: "Ask Ulan Omarov" under the conflict with "Platfor
 - **Result:** the conflict (7120 here vs 7220) no longer lowers this page, so it is 90 · trusted while it still gives
   the old port.
 - **Why:** Verity penalizes only the older side, and an edit that does not touch the value still moves the date.
-- **On the demo site:** question R1 is now inverted until "Platform changes — November" is edited again.
+- **On the demo site:** "Platform changes — November" was re-saved without changes (with the user's OK).
+  - It is the newer side again: 90 · trusted.
+  - "Notifications Service" is back to 65 · warn: −25 for the conflict, −10 for "edited since".
+  - Question R1 works again.
