@@ -16,14 +16,14 @@ const abandoned = { kind: 'linked-work-abandoned' as const, weight: -30, message
 
 describe('rankResults', () => {
   it('equally relevant: risk page below trusted page even if it ranks first in search', () => {
-    const r = rankResults([hit('old'), hit('new')], { old: row('old', 20, 'risk'), new: row('new', 91, 'trusted') }, { old: [abandoned] }, []);
+    const r = rankResults([hit('old'), hit('new')], { old: row('old', 20, 'risk'), new: row('new', 91, 'trusted') }, { old: [abandoned] }, {});
     expect(r.map((x) => x.pageId)).toEqual(['new', 'old']);
     expect(r[1].warnings).toEqual(["Linked PAY-120 was closed as Won't Do"]);
     expect(r[0].warnings).toEqual([]);
   });
 
   it('superseded page carries replacedBy; unscanned page gets status "unscanned" and trust 0 for ranking', () => {
-    const r = rankResults([hit('a'), hit('b')], { a: row('a', 30, 'risk', { supersededBy: 'c' }), c: row('c', 95, 'trusted') }, {}, []);
+    const r = rankResults([hit('a'), hit('b')], { a: row('a', 30, 'risk', { supersededBy: 'c' }), c: row('c', 95, 'trusted') }, {}, {});
     expect(r.find((x) => x.pageId === 'a')!.replacedBy).toEqual({ title: 'T c', url: '/p/c' });
     const b = r.find((x) => x.pageId === 'b')!;
     expect(b).toMatchObject({ status: 'unscanned', trustScore: null });
@@ -43,16 +43,30 @@ describe('search relevance', () => {
   const book = { pageId: 'book', title: 'Payments API Runbook', url: '/p/book', excerpt: 'payments-api Port 8080' };
 
   it('a page that matches the question beats a trusted page that only shares one word', () => {
-    const r = rankResults([svc, book], { svc: row('svc', 90, 'trusted'), book: row('book', 35, 'risk') }, {}, ['port', 'payments-api', 'listen']);
+    const r = rankResults([svc, book], { svc: row('svc', 90, 'trusted'), book: row('book', 35, 'risk') }, {}, { port: 1, 'payments-api': 1, listen: 1 });
     expect(r.map((x) => x.pageId)).toEqual(['book', 'svc']);
   });
 
-  it('searches with OR over the keywords (Confluence AND finds nothing for a question) in the given space', async () => {
-    const search = vi.fn(async (_cql: string, _limit: number) => [svc, book]);
+  it('a rare word outweighs common ones: "notifications" beats "service" + "port" across a big site', () => {
+    const support = { pageId: 'support', title: 'Customer service hours', url: '/p/s', excerpt: 'The service desk port of call' };
+    const notes = { pageId: 'notes', title: 'Platform changes', url: '/p/n', excerpt: 'notifications Port 7220' };
+    const weights = { notifications: 1 / 2, service: 1 / 25, port: 1 / 25 };
+    const r = rankResults([support, notes], { support: row('support', 90, 'trusted'), notes: row('notes', 90, 'trusted') }, {}, weights);
+    expect(r.map((x) => x.pageId)).toEqual(['notes', 'support']);
+  });
+
+  it('asks Confluence once per keyword (an OR query returns 50 unordered pages and drops the rare ones)', async () => {
+    const notes = { pageId: 'notes', title: 'Platform changes', url: '/p/n', excerpt: 'notifications Port 7220' };
+    const common = Array.from({ length: 25 }, (_, i) => ({ pageId: `c${i}`, title: `Customer service ${i}`, url: `/p/c${i}`, excerpt: 'service port' }));
+    const search = vi.fn(async (cql: string, _limit: number) => (cql.includes('"notifications"') ? [notes] : common));
     const deps = { search, visiblePageIds: vi.fn(async () => new Set<string>()), db: { getPages: vi.fn(async () => []), getSignals: vi.fn(async () => []) } };
-    const r = await getTrustedContext('What port does payments-api listen on?', 'PAYDEMO', deps as any);
-    expect(search.mock.calls[0][0]).toBe('type = page AND (text ~ "port" OR text ~ "payments-api" OR text ~ "listen") AND space = "PAYDEMO"');
-    expect(r[0].pageId).toBe('book');
+    const r = await getTrustedContext('What port does the notifications service use?', 'PAYDEMO', deps as any);
+    expect(search.mock.calls.map((c) => c[0])).toEqual([
+      'type = page AND text ~ "port" AND space = "PAYDEMO"',
+      'type = page AND text ~ "notifications" AND space = "PAYDEMO"',
+      'type = page AND text ~ "service" AND space = "PAYDEMO"',
+    ]);
+    expect(r[0].pageId).toBe('notes');
   });
 });
 

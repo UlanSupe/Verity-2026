@@ -11,7 +11,8 @@ export type TrustedResult = {
 type Hit = { pageId: string; title: string; url: string; excerpt: string };
 
 const TOP = 5;
-const SEARCH_LIMIT = 50;
+const PER_TERM_LIMIT = 25;
+const MAX_TERMS = 6;
 
 const STOP = new Set('what which where when who whom why how does did do the and for are was were is our your you with from into this that these those there have has can could should would about any all each other its not use using get set'.split(' '));
 
@@ -21,10 +22,12 @@ export function keywords(query: string): string[] {
   return [...new Set(words.filter((w) => w.length >= 3 && !STOP.has(w)))];
 }
 
-/** Relevance (share of keywords in title and excerpt) counts 0.7, trust 0.3: a matching risky page still beats a
- *  trusted page that merely shares one word, and among equally relevant pages the trusted one comes first.
- *  Ties keep Confluence's order (the sort is stable). */
-export function rankResults(hits: Hit[], rows: Record<string, PageRow>, signals: Record<string, Signal[]>, terms: string[]): TrustedResult[] {
+/** Relevance (weighted share of keywords in title and excerpt) counts 0.7, trust 0.3: a matching risky page still beats
+ *  a trusted page that merely shares one word, and among equally relevant pages the trusted one comes first.
+ *  `weights` maps keyword → weight (rarer words weigh more). Ties keep the search order (the sort is stable). */
+export function rankResults(hits: Hit[], rows: Record<string, PageRow>, signals: Record<string, Signal[]>, weights: Record<string, number>): TrustedResult[] {
+  const terms = Object.keys(weights);
+  const total = terms.reduce((s, t) => s + weights[t], 0);
   return hits
     .map((h) => {
       const r = rows[h.pageId];
@@ -37,7 +40,7 @@ export function rankResults(hits: Hit[], rows: Record<string, PageRow>, signals:
         ...(replacement ? { replacedBy: { title: replacement.title, url: replacement.url } } : {}),
       };
       const text = `${h.title} ${h.excerpt}`.toLowerCase();
-      const relevance = terms.length ? terms.filter((t) => text.includes(t)).length / terms.length : 1;
+      const relevance = total ? terms.filter((t) => text.includes(t)).reduce((s, t) => s + weights[t], 0) / total : 1;
       return { result, rank: 0.7 * relevance + (0.3 * (r?.trustScore ?? 0)) / 100 };
     })
     .sort((a, b) => b.rank - a.rank)
@@ -53,12 +56,16 @@ export const realContextDeps: ContextDeps = { search: confluence.search, visible
 
 /** The best pages for a question, as the calling user may see them, ordered by relevance and trust. */
 export async function getTrustedContext(query: string, spaceKey: string | undefined, deps = realContextDeps): Promise<TrustedResult[]> {
-  // siteSearch returns every page in no useful order, and text ~ "a whole question" needs every word: so OR the
-  // keywords (letters, digits, _ . - only, so they are safe inside CQL quotes) and rank the candidates ourselves.
-  const terms = keywords(query);
+  // siteSearch returns every page in no useful order, text ~ "a whole question" needs every word, and one OR query
+  // returns 50 unordered pages in which a rare word's pages get lost on a big site. So: one query per keyword
+  // (letters, digits, _ . - only, safe inside CQL quotes), and a word found on fewer pages weighs more.
+  const terms = keywords(query).slice(0, MAX_TERMS);
   if (!terms.length) return [];
-  const cql = `type = page AND (${terms.map((t) => `text ~ "${t}"`).join(' OR ')})${spaceKey ? ` AND space = "${spaceKey.replace(/["\\]/g, '')}"` : ''}`;
-  const hits = await deps.search(cql, SEARCH_LIMIT); // asUser: only pages the caller can open
+  const space = spaceKey ? ` AND space = "${spaceKey.replace(/["\\]/g, '')}"` : '';
+  // asUser: only pages the caller can open
+  const perTerm = await Promise.all(terms.map((t) => deps.search(`type = page AND text ~ "${t}"${space}`, PER_TERM_LIMIT)));
+  const weights = Object.fromEntries(terms.map((t, i) => [t, 1 / Math.max(1, perTerm[i].length)]));
+  const hits = [...new Map(perTerm.flat().map((h) => [h.pageId, h])).values()];
 
   const found = await deps.db.getPages(hits.map((h) => h.pageId));
   const replacementIds = found.flatMap((r) => (r.supersededBy ? [r.supersededBy] : []));
@@ -68,5 +75,5 @@ export async function getTrustedContext(query: string, spaceKey: string | undefi
   const rows = Object.fromEntries([...found, ...replacements].map((r) => [r.pageId, r]));
   const signals = Object.fromEntries(await Promise.all(found.map(async (r) => [r.pageId, await deps.db.getSignals(r.pageId)] as const)));
 
-  return rankResults(hits, rows, signals, terms).slice(0, TOP);
+  return rankResults(hits, rows, signals, weights).slice(0, TOP);
 }
