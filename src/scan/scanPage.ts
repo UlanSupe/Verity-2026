@@ -13,7 +13,7 @@ export type ScanDeps = {
   getIssues: typeof jira.getIssues;
   isUserActive: typeof jira.isUserActive;
   projectKeys: typeof jira.projectKeys;
-  publishTrust: typeof confluence.publishTrust;
+  publishDocs: typeof jira.publishDocs;
   enqueue: (ids: string[]) => Promise<void>;
   db: Pick<typeof db, 'getSettings' | 'getPages' | 'upsertPageMeta' | 'setPageScore' | 'removePage' | 'replaceFacts' | 'factsMatching'
     | 'syncConflicts' | 'conflictsForPage' | 'replaceLinks' | 'replaceSignals' | 'twgLinksFor'>;
@@ -56,7 +56,7 @@ export async function scanPage(pageId: string, deps: ScanDeps, now = new Date())
   const [twgKeys, projects] = await Promise.all([deps.db.twgLinksFor(pageId), deps.projectKeys()]);
   const textKeys = projects ? parsed.jiraKeys.filter((k) => projects.has(k.slice(0, k.lastIndexOf('-')))) : parsed.jiraKeys;
   const issueKeys = [...new Set([...textKeys, ...twgKeys])];
-  await deps.db.replaceLinks(pageId, issueKeys);
+  const previousKeys = await deps.db.replaceLinks(pageId, issueKeys);
   const [linkedIssues, ownerActive] = await Promise.all([
     issueKeys.length ? deps.getIssues(issueKeys) : Promise.resolve([]),
     deps.isUserActive(page.ownerId ?? page.authorId),
@@ -84,7 +84,14 @@ export async function scanPage(pageId: string, deps: ScanDeps, now = new Date())
     + `linked ${issueKeys.join(',') || '-'}, issues ${linkedIssues ? linkedIssues.map((i) => `${i.key}:${i.exists ? i.resolution ?? 'open' : 'missing'}`).join(',') : 'Jira unavailable'}`
     + `; edited ${page.lastModified.toISOString()}, conflicts ${evidence.conflicts.map((c) => `${c.otherPageId}@${new Date(c.otherLastModified).toISOString()}:${c.state}`).join(',') || '-'}`);
   await deps.db.setPageScore(pageId, score, status, now);
-  // Best effort: the Jira panel shows no score rather than the scan failing.
-  await deps.publishTrust(pageId, { score, status }).catch((e) => console.warn(`verity: publishing score of ${pageId} failed`, e));
+  // The Jira panel's copy: on issues that exist (not on dead or unknown keys), withdrawn from issues no longer linked.
+  // Best effort: a failure leaves the panel stale until the next scan, never fails the scan.
+  const entry = { pageId, title, url, trustScore: score, status };
+  const publish = [
+    ...(linkedIssues ?? []).filter((i) => i.exists).map((i) => [i.key, entry] as const),
+    ...previousKeys.filter((k) => !issueKeys.includes(k)).map((k) => [k, null] as const),
+  ];
+  for (const [key, e] of publish)
+    await deps.publishDocs(key, pageId, e).catch((err) => console.warn(`verity: publishing to ${key} failed`, err));
   return { ...stored!, trustScore: score, status, scannedAt: now };
 }

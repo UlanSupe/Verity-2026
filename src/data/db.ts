@@ -195,10 +195,13 @@ export async function getSignals(pageId: string): Promise<Signal[]> {
 }
 
 // ---------- links ----------
-export async function replaceLinks(pageId: string, keys: string[]): Promise<void> {
+/** Replaces the page's issue links; returns the previous ones. */
+export async function replaceLinks(pageId: string, keys: string[]): Promise<string[]> {
+  const previous = (await q<{ k: string }>(`SELECT issue_key AS k FROM page_links WHERE page_id = ?`, pageId)).map((r) => r.k);
   await q(`DELETE FROM page_links WHERE page_id = ?`, pageId);
   if (keys.length) await q(`INSERT INTO page_links (page_id, issue_key) VALUES ${keys.map(() => '(?,?)').join(',')}`,
     ...keys.flatMap((k) => [pageId, k]));
+  return previous;
 }
 
 /** Issue keys Teamwork Graph linked to the page, fetched as a viewer (the graph needs a user; the queue has none). */

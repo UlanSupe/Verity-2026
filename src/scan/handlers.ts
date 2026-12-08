@@ -38,7 +38,7 @@ export async function enqueuePages(ids: string[], cloudId: string): Promise<void
 
 export const realDeps = (cloudId: string): ScanDeps => ({
   getPage: confluence.getPage,
-  publishTrust: confluence.publishTrust,
+  publishDocs: jira.publishDocs,
   getIssues: jira.getIssues,
   isUserActive: jira.isUserActive,
   projectKeys: jira.projectKeys,

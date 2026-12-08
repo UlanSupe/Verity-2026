@@ -84,10 +84,14 @@ resolver.define('saveSettings', async (req: Req & { context: { moduleKey?: strin
 
 resolver.define('getConnections', async () => ({ jira: await jira.ping(), twg: await twg.ping() }));
 
-// Runs in the Jira installation, whose database is empty: scores come from the pages' published property.
+// Runs in the Jira installation, whose database is empty: the scored pages come from the issue property
+// the Confluence installation publishes, filtered to the pages this user can open.
 resolver.define('getIssueDocs', async (req: Req & { context: { extension?: { issue?: { key?: string } } } }) => {
   const issueKey = String(req.payload.issueKey ?? req.context.extension?.issue?.key ?? '');
-  return issueKey ? confluence.pagesMentioning(issueKey) : [];
+  if (!issueKey) return [];
+  const docs = await jira.linkedDocs(issueKey);
+  const visible = await confluence.visiblePageIds(docs.map((d) => d.pageId));
+  return docs.filter((d) => visible.has(d.pageId));
 });
 
 export const handler = resolver.getDefinitions();

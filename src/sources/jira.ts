@@ -97,6 +97,32 @@ export async function canCreateIssues(projectKey: string): Promise<boolean> {
   }
 }
 
+const DOCS_PROP = 'verity-docs';
+export type DocEntry = { pageId: string; title: string; url: string; trustScore: number; status: string };
+const JSON_HEADERS = { 'Content-Type': 'application/json', Accept: 'application/json' };
+
+/**
+ * Keeps the issue's list of linked, scored pages (an issue property). The Jira installation of this app has
+ * its own database, so the Jira panel reads from here. `entry` null removes the page. Written only on change.
+ * ponytail: read-modify-write, two pages scanned at the same instant can drop one entry until the next scan.
+ */
+export async function publishDocs(issueKey: string, pageId: string, entry: DocEntry | null): Promise<void> {
+  const path = route`/rest/api/3/issue/${issueKey}/properties/${DOCS_PROP}`;
+  const res = await asApp().requestJira(path);
+  if (!res.ok && res.status !== 404) throw new Error(`jira ${res.status}`);
+  const cur: DocEntry[] = res.ok ? ((await res.json()).value?.pages ?? []) : [];
+  const next = [...cur.filter((p) => p.pageId !== pageId), ...(entry ? [entry] : [])].sort((a, b) => a.pageId.localeCompare(b.pageId));
+  if (JSON.stringify(next) === JSON.stringify([...cur].sort((a, b) => a.pageId.localeCompare(b.pageId)))) return;
+  const put = await asApp().requestJira(path, { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify({ pages: next }) });
+  if (!put.ok) throw new Error(`jira ${put.status}: ${await put.text()}`);
+}
+
+/** The scored pages linked to an issue, read as the calling user (who must be able to see the issue). */
+export async function linkedDocs(issueKey: string): Promise<DocEntry[]> {
+  const res = await asUser().requestJira(route`/rest/api/3/issue/${issueKey}/properties/${DOCS_PROP}`);
+  return res.ok ? ((await res.json()).value?.pages ?? []) : [];
+}
+
 /** True when the app can reach Jira on this site. */
 export async function ping(): Promise<boolean> {
   try {

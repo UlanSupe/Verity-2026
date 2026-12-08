@@ -24,9 +24,9 @@ function fakeDeps(o: {
   const signals = new Map<string, Signal[]>();
   const links = new Map<string, string[]>();
   const enqueued: string[] = [];
-  const published: Record<string, unknown> = {};
+  const published: { issueKey: string; pageId: string; entry: unknown }[] = [];
   const deps: ScanDeps = {
-    publishTrust: async (id, v) => { published[id] = v; },
+    publishDocs: async (issueKey, pageId, entry) => { published.push({ issueKey, pageId, entry }); },
     getPage: async (id) => o.pages[id],
     getIssues: async (keys) => keys.map((key) => ({ key, exists: true, resolution: null, updated: null, ...o.issues?.[key] })),
     isUserActive: async () => true,
@@ -59,7 +59,7 @@ function fakeDeps(o: {
         ...c, id: i, titleA: rows.get(c.pageA)!.title, titleB: rows.get(c.pageB)!.title,
         lastModifiedA: rows.get(c.pageA)!.lastModified, lastModifiedB: rows.get(c.pageB)!.lastModified,
       })),
-      replaceLinks: async (id, keys) => { links.set(id, keys); },
+      replaceLinks: async (id, keys) => { const prev = links.get(id) ?? []; links.set(id, keys); return prev; },
       replaceSignals: async (id, s) => { signals.set(id, s); },
     },
   };
@@ -158,9 +158,14 @@ describe('scanPage', () => {
     expect(f.enqueued).toEqual(['2']);
   });
 
-  it('publishes the score on the page, for the Jira panel (another installation, another database)', async () => {
-    const f = fakeDeps({ pages: { '1': oldRunbook } });
+  it('publishes the score to linked Jira issues (the Jira installation has another database) and withdraws it when unlinked', async () => {
+    const f = fakeDeps({ pages: { '1': oldRunbook }, issues: { 'PAY-404': { exists: false } } });
+    f.deps.getPage = async () => ({ ...oldRunbook, storage: oldRunbook.storage + '<p>PAY-404</p>' });
     const row = await scanPage('1', f.deps, NOW);
-    expect(f.published['1']).toEqual({ score: row!.trustScore, status: row!.status });
+    expect(f.published).toEqual([{ issueKey: 'PAY-120', pageId: '1', entry: { pageId: '1', title: 'Payments API Runbook', url: '/p/1', trustScore: row!.trustScore, status: row!.status } }]);
+    f.published.length = 0;
+    f.deps.getPage = async () => ({ ...oldRunbook, storage: oldRunbook.storage.replace('PAY-120', 'nothing') + '<p>PAY-404</p>' });
+    await scanPage('1', f.deps, NOW);
+    expect(f.published).toEqual([{ issueKey: 'PAY-120', pageId: '1', entry: null }]);
   });
 });

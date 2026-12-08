@@ -202,7 +202,6 @@ permissions:
   scopes:
     - read:confluence-content.permission
     - read:confluence-content.summary
-    - write:confluence-props
     - read:page:confluence
     - read:space:confluence
     - search:confluence
