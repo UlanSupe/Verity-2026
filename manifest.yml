@@ -5,6 +5,12 @@ app:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
+  # One installation for both apps: one database, one Rovo agent. Confluence is where pages live.
+  compatibility:
+    confluence:
+      required: true
+    jira:
+      required: false
   rovo:
     tag: verity
     description: Verified context for people and agents - trust scores and conflicts
