@@ -1,9 +1,11 @@
+import { asUser, assumeTrustedRoute } from '@forge/api';
 import Resolver from '@forge/resolver';
 import { redactConflicts } from '../access/visibility';
 import { pageTrust } from '../actions/readModel';
 import { readDeps, serviceDeps } from '../actions/rovo';
 import { createFixTask, markSuperseded, recordVerdict, saveSettings, verifyPage } from '../actions/service';
 import * as db from '../data/db';
+import { loadDemo, type Call } from '../demo/demo';
 import { cloudIdOf } from '../scan/handlers';
 import * as confluence from '../sources/confluence';
 import { badgeTitle, spaceIndex } from '../ui/format';
@@ -82,10 +84,26 @@ resolver.define('saveSettings', async (req: Req & { context: { moduleKey?: strin
   await saveSettings(req.payload.settings as Settings, serviceDeps(cloudIdOf(req.context)));
 });
 
+/** REST as the signed-in user: the demo is created with their permissions, never more. */
+const userCall: Call = async (method, path, body) => {
+  const init = { method, headers: { Accept: 'application/json', 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) };
+  const product = path.startsWith('/wiki/') ? asUser().requestConfluence.bind(asUser()) : asUser().requestJira.bind(asUser());
+  const res = await product(assumeTrustedRoute(path), init);
+  const text = await res.text();
+  if (!res.ok) throw new Error(`${method} ${path.split('?')[0]} failed (${res.status}): ${text.slice(0, 200)}`);
+  return text ? JSON.parse(text) : null;
+};
+
+resolver.define('loadDemo', async (req: Req & { context: { moduleKey?: string } }) => {
+  if (req.context.moduleKey !== 'verity-settings') throw new Error('Demo data can only be loaded from Verity settings');
+  if (!(await confluence.isConfluenceAdmin())) throw new Error('Forbidden: you need Confluence admin permission');
+  return loadDemo(userCall, { projectKey: req.payload.projectKey, spaceKey: req.payload.spaceKey });
+});
+
 resolver.define('getConnections', async () => ({ jira: await jira.ping(), twg: await twg.ping() }));
 
-// Runs in the Jira installation, whose database is empty: the scored pages come from the issue property
-// the Confluence installation publishes, filtered to the pages this user can open.
+// The scored pages come from the issue property the scan publishes, filtered to the pages this user can open.
+// ponytail: a leftover of separate Jira/Confluence installations; the shared installation could read the database directly.
 resolver.define('getIssueDocs', async (req: Req & { context: { extension?: { issue?: { key?: string } } } }) => {
   const issueKey = String(req.payload.issueKey ?? req.context.extension?.issue?.key ?? '');
   if (!issueKey) return [];

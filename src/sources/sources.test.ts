@@ -27,7 +27,7 @@ vi.mock('@forge/api', () => ({
 
 const { getIssues } = await import('./jira');
 const { getPageGraph } = await import('./twg');
-const { visiblePageIds } = await import('./confluence');
+const { visiblePageIds, isConfluenceAdmin } = await import('./confluence');
 
 beforeEach(() => { routes.app.clear(); routes.user.clear(); routes.twg = null; });
 
@@ -69,5 +69,22 @@ describe('confluence adapter', () => {
   it('visiblePageIds returns only ids the user API returned', async () => {
     routes.user.set(/\/wiki\/api\/v2\/pages\?/, { status: 200, body: { results: [{ id: '1' }] } });
     expect(await visiblePageIds(['1', '2', '3'])).toEqual(new Set(['1']));
+  });
+});
+
+describe('isConfluenceAdmin', () => {
+  beforeEach(() => routes.user.clear());
+
+  it('reads the administer operation', async () => {
+    routes.user.set(/user\/current/, { status: 200, body: { operations: [{ operation: 'administer', targetType: 'application' }] } });
+    expect(await isConfluenceAdmin()).toBe(true);
+    routes.user.clear();
+    routes.user.set(/user\/current/, { status: 200, body: { operations: [{ operation: 'use', targetType: 'application' }] } });
+    expect(await isConfluenceAdmin()).toBe(false);
+  });
+
+  it('lets a missing-consent error through, so the UI can ask the user to allow access', async () => {
+    routes.user.set(/user\/current/, Object.assign(new Error('NEEDS_AUTHENTICATION_ERR'), { name: 'NeedsAuthenticationError' }));
+    await expect(isConfluenceAdmin()).rejects.toThrow('NEEDS_AUTHENTICATION_ERR');
   });
 });

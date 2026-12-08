@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { demoPages } from '../../scripts/demoPages.ts';
+import { demoPages } from '../demo/demo.ts';
 import type { StoredFact } from '../types';
 import { diffFacts } from './conflicts';
 import { extractFacts } from './facts';

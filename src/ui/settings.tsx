@@ -10,6 +10,9 @@ function App() {
   const [spaces, setSpaces] = useState<string[]>([]);
   const [conn, setConn] = useState<{ jira: boolean; twg: boolean } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [demo, setDemo] = useState({ projectKey: '', spaceKey: '' });
+  const [demoBusy, setDemoBusy] = useState(false);
+  const [demoMsg, setDemoMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     invoke('getSettings').then((r) => {
@@ -30,6 +33,24 @@ function App() {
       setMsg({ ok: true, text: 'Saved. The next daily sweep uses the new settings.' });
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    }
+  };
+
+  const loadDemo = async () => {
+    setDemoBusy(true);
+    setDemoMsg(null);
+    try {
+      const r = (await invoke('loadDemo', demo)) as { issues: string[]; pagesCreated: number; pagesExisting: number; wontDo: boolean };
+      setDemoMsg({
+        ok: true,
+        text: `Loaded: issues ${r.issues.join(', ')}; ${r.pagesCreated} pages created, ${r.pagesExisting} already there. `
+          + (r.wontDo ? `${r.issues[0]} is closed as Won't Do. ` : `Close ${r.issues[0]} as Won't Do by hand: your workflow refused it. `)
+          + `Open the space's Verity Health page in a minute.`,
+      });
+    } catch (e) {
+      setDemoMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setDemoBusy(false);
     }
   };
 
@@ -85,6 +106,27 @@ function App() {
         <Text>
           MCP for external agents (Claude, Cursor): an org admin enables it in Atlassian Administration → Apps → Sites → Connected apps. Endpoint: <Code>https://mcp.atlassian.com/forge/&lt;appId&gt;</Code>
         </Text>
+      </Stack>
+
+      <Stack space="space.100">
+        <Heading size="small">Demo data</Heading>
+        <Text color="color.text.subtle">
+          Try Verity on a story with planted problems: a runbook built on an epic closed as Won't Do, and two runbooks
+          that give payments-api different ports. Creates 3 issues in the Jira project and 26 pages in the space, as you.
+          Use an empty space and a test project. Running it again only adds what is missing.
+        </Text>
+        <Inline space="space.100" alignBlock="end">
+          <Stack space="space.050">
+            <Label labelFor="demo-space">Confluence space key</Label>
+            <Textfield id="demo-space" placeholder="PAYDEMO" value={demo.spaceKey} onChange={(e) => setDemo({ ...demo, spaceKey: e.target.value })} />
+          </Stack>
+          <Stack space="space.050">
+            <Label labelFor="demo-project">Jira project key</Label>
+            <Textfield id="demo-project" placeholder="PAY" value={demo.projectKey} onChange={(e) => setDemo({ ...demo, projectKey: e.target.value })} />
+          </Stack>
+          <Button isDisabled={demoBusy || !demo.spaceKey || !demo.projectKey} onClick={loadDemo}>{demoBusy ? 'Loading…' : 'Load demo data'}</Button>
+        </Inline>
+        {demoMsg ? <SectionMessage appearance={demoMsg.ok ? 'success' : 'error'}><Text>{demoMsg.text}</Text></SectionMessage> : null}
       </Stack>
     </Stack>
   );

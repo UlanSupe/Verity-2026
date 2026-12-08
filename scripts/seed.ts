@@ -1,5 +1,5 @@
 // Demo data for Verity: a Jira project and a Confluence space with planted drift. Dev utility, not part of the app.
-import { demoPages } from './demoPages.ts';
+import { loadDemo } from '../src/demo/demo.ts';
 // Run: node --env-file=.env scripts/seed.ts   (Node >= 22.18 runs TypeScript directly)
 // .env: ATLASSIAN_SITE=your-site.atlassian.net (https:// optional)  ATLASSIAN_EMAIL=you@example.com  ATLASSIAN_API_TOKEN=...
 
@@ -39,32 +39,6 @@ async function ensureProject(): Promise<void> {
   console.log(`created Jira project ${PROJECT}`);
 }
 
-async function ensureIssue(summary: string): Promise<string> {
-  const found = await call('POST', '/rest/api/3/search/jql', {
-    jql: `project = ${PROJECT} AND summary ~ "\\"${summary.replace(/"/g, '')}\\""`, fields: ['summary'], maxResults: 5,
-  });
-  const hit = found.issues?.find((i: any) => i.fields.summary === summary);
-  if (hit) return hit.key;
-  const created = await call('POST', '/rest/api/3/issue', {
-    fields: { project: { key: PROJECT }, issuetype: { name: 'Task' }, summary },
-  });
-  console.log(`created ${created.key} ${summary}`);
-  return created.key;
-}
-
-/** Close an issue as Won't Do. Simplified workflows may not accept a resolution: then say what to do by hand. */
-async function closeAsWontDo(key: string): Promise<void> {
-  const { transitions } = await call('GET', `/rest/api/3/issue/${key}/transitions`);
-  const done = transitions.find((t: any) => t.to?.statusCategory?.key === 'done');
-  if (!done) return console.warn(`! ${key}: no done transition — close it as Won't Do by hand`);
-  try {
-    await call('POST', `/rest/api/3/issue/${key}/transitions`, { transition: { id: done.id }, fields: { resolution: { name: "Won't Do" } } });
-  } catch {
-    await call('POST', `/rest/api/3/issue/${key}/transitions`, { transition: { id: done.id } });
-    console.warn(`! ${key}: closed, but set resolution "Won't Do" by hand (workflow has no resolution screen)`);
-  }
-}
-
 // ---------- Confluence ----------
 async function ensureSpace(): Promise<string> {
   const found = await call('GET', `/wiki/api/v2/spaces?keys=${SPACE}`);
@@ -74,22 +48,12 @@ async function ensureSpace(): Promise<string> {
   return String(s.id);
 }
 
-async function ensurePage(spaceId: string, title: string, storage: string): Promise<void> {
-  const found = await call('GET', `/wiki/api/v2/spaces/${spaceId}/pages?title=${encodeURIComponent(title)}`);
-  if (found.results?.length) return;
-  await call('POST', '/wiki/api/v2/pages', { spaceId, status: 'current', title, body: { representation: 'storage', value: storage } });
-  console.log(`created page "${title}"`);
-}
-
 async function main() {
   await ensureProject();
-  const epic = await ensureIssue('Epic: migrate payments-api to the legacy 8080 gateway');
-  const refunds = await ensureIssue('Refund flow: partial refunds for split payments');
-  await ensureIssue('Ledger: upgrade to 2.3.0');
-  await closeAsWontDo(epic);
-
-  const spaceId = await ensureSpace();
-  for (const p of demoPages({ epic, refunds, missing: `${PROJECT}-9999` })) await ensurePage(spaceId, p.title, p.storage);
+  await ensureSpace();
+  const r = await loadDemo(call, { projectKey: PROJECT, spaceKey: SPACE });
+  console.log(`issues ${r.issues.join(', ')}; pages created ${r.pagesCreated}, existing ${r.pagesExisting}`);
+  if (!r.wontDo) console.warn(`! ${r.issues[0]}: set resolution "Won't Do" by hand (the workflow refused it)`);
   console.log('done. Open the Verity Health page of the space after the scan finishes.');
 }
 

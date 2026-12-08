@@ -1,0 +1,115 @@
+// Loads the demo story into an existing Jira project and Confluence space. Shared by the in-app
+// loader (calls as the signed-in admin) and scripts/seed.ts (calls with an API token).
+
+const kv = (rows: [string, string][]) => `<table><tbody>${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</tbody></table>`;
+const code = (s: string) => `<ac:structured-macro ac:name="code"><ac:plain-text-body><![CDATA[${s}]]></ac:plain-text-body></ac:structured-macro>`;
+
+// Background services: each has its own name, so they never conflict with each other.
+export const BACKGROUND = [
+  ['fraud-scoring', '7101', '3.4.0'], ['payouts', '7102', '1.9.2'], ['card-vault', '7103', '5.0.1'], ['fx-rates', '7104', '2.2.0'],
+  ['invoicing', '7105', '4.1.3'], ['chargebacks', '7106', '1.0.7'], ['merchant-onboarding', '7107', '2.8.0'], ['webhooks-relay', '7108', '0.9.4'],
+  ['settlement', '7109', '6.3.0'], ['tax-engine', '7110', '1.4.4'], ['statements', '7111', '2.0.0'], ['kyc-checks', '7112', '3.1.1'],
+] as const;
+
+export type DemoPage = { title: string; storage: string; background?: true };
+
+/** Pages in creation order (later pages are newer). Keys are the real Jira keys created by the seed. */
+export function demoPages(k: { epic: string; refunds: string; missing: string }): DemoPage[] {
+  return [
+    { title: 'Payments API Runbook', storage: `<p>Owner: Team Falcon</p><h2>payments-api</h2>${kv([['Port', '8080'], ['Region', 'eu-west-1']])}
+     ${code('PAYMENTS_DB_HOST=pay-db-old.internal')}
+     <p>Rollout follows epic ${k.epic}.</p><h2>Rollback</h2><p>Run the legacy rollback script and restart the gateway on port 8080.</p>` },
+    { title: 'Payments API Runbook v2', storage: `<p>Owner: Team Falcon</p><h2>payments-api</h2>${kv([['Port', '9090'], ['Region', 'eu-west-1']])}
+     ${code('PAYMENTS_DB_HOST=pay-db.internal')}
+     <h2>Rollback</h2><p>Use the deploy pipeline "Rollback" button; traffic shifts back within 2 minutes.</p>` },
+    { title: 'Ledger Service', storage: `<h2>ledger</h2>${kv([['Version', '2.1.0'], ['Owner', 'Team Orca']])}<p>Double-entry ledger for all money movements.</p>` },
+    { title: 'Service Catalog', storage: `<p>All payment services and their current versions.</p>
+     <table><tbody><tr><th>Service</th><th>Version</th><th>Owner</th></tr>
+     <tr><td>ledger</td><td>2.3.0</td><td>Team Orca</td></tr>
+     ${BACKGROUND.slice(0, 4).map(([n, , v]) => `<tr><td>${n}</td><td>${v}</td><td>Team Falcon</td></tr>`).join('')}</tbody></table>` },
+    { title: 'Refund Flow', storage: `<h2>Refunds</h2><p>Partial refunds are tracked in ${k.refunds}. Refunds go through the ledger and settle next business day.</p>` },
+    { title: 'Onboarding for Payments Engineers', storage: `<p>Welcome! Start with the payments-api runbook and the open work in ${k.missing}.</p><ul><li>Get access to the deploy pipeline</li><li>Read the Service Catalog</li></ul>` },
+    ...BACKGROUND.map(([name, port, version]): DemoPage => ({ background: true, title: `${name} service`, storage: `<h2>${name}</h2>${kv([['Port', port], ['Version', version], ['Region', 'eu-west-1']])}
+       <h2>Overview</h2><p>The ${name} service is part of the payments platform. It is deployed through the standard pipeline and monitored on the payments dashboard.</p>` })),
+    ...['Incident review: 2026-10 card outage', 'On-call handbook', 'Payments glossary', 'Quarterly planning notes',
+      'How we review pull requests', 'Release checklist', 'Architecture principles', 'Team rituals']
+      .map((topic): DemoPage => ({ background: true, title: topic, storage: `<h2>Summary</h2><p>${topic}. This page is kept as team knowledge; it contains guidance and decisions, not service settings.</p>` })),
+  ];
+}
+
+
+export type Call = (method: string, path: string, body?: unknown) => Promise<any>;
+export type DemoResult = { issues: string[]; pagesCreated: number; pagesExisting: number; wontDo: boolean };
+
+export const DEMO_ISSUES = {
+  epic: 'Epic: migrate payments-api to the legacy 8080 gateway',
+  refunds: 'Refund flow: partial refunds for split payments',
+  ledger: 'Ledger: upgrade to 2.3.0',
+} as const;
+
+const WONT_DO = "Won't Do";
+
+async function ensureIssue(call: Call, project: string, summary: string): Promise<string> {
+  const found = await call('POST', '/rest/api/3/search/jql', {
+    jql: `project = ${project} AND summary ~ "\\"${summary.replace(/"/g, '')}\\""`, fields: ['summary'], maxResults: 5,
+  });
+  const hit = found.issues?.find((i: any) => i.fields.summary === summary);
+  if (hit) return hit.key;
+  return (await call('POST', '/rest/api/3/issue', { fields: { project: { key: project }, issuetype: { name: 'Task' }, summary } })).key;
+}
+
+/** Closes the issue as Won't Do; workflows without a resolution screen get the resolution set afterwards. */
+async function closeAsWontDo(call: Call, key: string): Promise<boolean> {
+  const resolution = async () => (await call('GET', `/rest/api/3/issue/${key}?fields=resolution`)).fields.resolution?.name ?? null;
+  if ((await resolution()) === WONT_DO) return true;
+  const { transitions } = await call('GET', `/rest/api/3/issue/${key}/transitions`);
+  const done = transitions.find((t: any) => t.to?.statusCategory?.key === 'done');
+  if (done) {
+    try {
+      await call('POST', `/rest/api/3/issue/${key}/transitions`, { transition: { id: done.id }, fields: { resolution: { name: WONT_DO } } });
+    } catch {
+      await call('POST', `/rest/api/3/issue/${key}/transitions`, { transition: { id: done.id } }).catch(() => undefined);
+    }
+  }
+  if ((await resolution()) === WONT_DO) return true;
+  try {
+    await call('PUT', `/rest/api/3/issue/${key}`, { fields: { resolution: { name: WONT_DO } } });
+    return (await resolution()) === WONT_DO;
+  } catch {
+    return false;
+  }
+}
+
+export async function loadDemo(call: Call, input: { projectKey: string; spaceKey: string }): Promise<DemoResult> {
+  const projectKey = String(input.projectKey ?? '').trim().toUpperCase();
+  const spaceKey = String(input.spaceKey ?? '').trim();
+  if (!/^[A-Z][A-Z0-9_]{1,9}$/.test(projectKey)) throw new Error('Enter a Jira project key such as PAY');
+  if (!/^[A-Za-z0-9~_-]{1,255}$/.test(spaceKey)) throw new Error('Enter a Confluence space key such as PAYDEMO');
+
+  const space = (await call('GET', `/wiki/api/v2/spaces?keys=${spaceKey}`)).results?.[0];
+  if (!space) throw new Error(`Space ${spaceKey} not found, or you cannot see it`);
+  try {
+    await call('GET', `/rest/api/3/project/${projectKey}`);
+  } catch {
+    throw new Error(`Jira project ${projectKey} not found, or you cannot see it`);
+  }
+
+  const epic = await ensureIssue(call, projectKey, DEMO_ISSUES.epic);
+  const refunds = await ensureIssue(call, projectKey, DEMO_ISSUES.refunds);
+  const ledger = await ensureIssue(call, projectKey, DEMO_ISSUES.ledger);
+  // Close the epic before the pages exist, so their first scan already sees the abandoned work.
+  const wontDo = await closeAsWontDo(call, epic);
+
+  let pagesCreated = 0;
+  let pagesExisting = 0;
+  for (const p of demoPages({ epic, refunds, missing: `${projectKey}-9999` })) {
+    const found = await call('GET', `/wiki/api/v2/spaces/${space.id}/pages?title=${encodeURIComponent(p.title)}`);
+    if (found.results?.length) {
+      pagesExisting++;
+      continue;
+    }
+    await call('POST', '/wiki/api/v2/pages', { spaceId: space.id, status: 'current', title: p.title, body: { representation: 'storage', value: p.storage } });
+    pagesCreated++;
+  }
+  return { issues: [epic, refunds, ledger], pagesCreated, pagesExisting, wontDo };
+}

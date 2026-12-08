@@ -89,14 +89,11 @@ export async function visiblePageIds(ids: string[]): Promise<Set<string>> {
   return visible;
 }
 
-/** Whether the calling user is a Confluence administrator. */
+/** Whether the calling user is a Confluence administrator. Errors propagate: a missing user consent must reach
+ *  the UI, which then asks the user to allow access, instead of turning into "not an admin". */
 export async function isConfluenceAdmin(): Promise<boolean> {
-  try {
-    const body = await json(await asUser().requestConfluence(route`/wiki/rest/api/user/current?expand=operations`));
-    return (body.operations ?? []).some((o: any) => o.operation === 'administer' && o.targetType === 'application');
-  } catch {
-    return false;
-  }
+  const body = await json(await asUser().requestConfluence(route`/wiki/rest/api/user/current?expand=operations`));
+  return (body.operations ?? []).some((o: any) => o.operation === 'administer' && o.targetType === 'application');
 }
 
 export async function canEdit(pageId: string, accountId: string): Promise<boolean> {
