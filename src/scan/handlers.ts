@@ -47,6 +47,7 @@ async function fullSweep(cloudId: string): Promise<void> {
   await db.migrate();
   const { spaces } = await db.getSettings();
   const ids: string[] = [];
+  const known = await db.allPageIds();
   for (const key of spaces === 'all' ? await confluence.listSpaceKeys() : spaces) {
     for await (const id of confluence.listPageIds(key)) {
       ids.push(id);
@@ -54,20 +55,18 @@ async function fullSweep(cloudId: string): Promise<void> {
     }
     if (ids.length >= MAX_PAGES) break;
   }
-  await db.resetScanProgress(ids.length);
-  await enqueuePages(ids, cloudId);
+  // Pages Verity knows that are no longer listed (trashed, deleted, archived): their scan finds them gone and forgets them.
+  // Trash/delete triggers would need the write:confluence-content scope, so removal waits for this sweep.
+  const listed = new Set(ids);
+  const gone = known.filter((id) => !listed.has(id));
+  await db.resetScanProgress(ids.length + gone.length);
+  await enqueuePages([...ids, ...gone], cloudId);
 }
 
 // ---------- Forge handlers ----------
 export async function onPageChange(event: { content?: { id?: string | number; space?: { key?: string } } } & Ctx, context?: Ctx) {
   const id = event.content?.id;
   if (id && (await inScope(event.content?.space?.key))) await enqueuePages([String(id)], cloudIdOf(event, context));
-}
-
-/** Trashed or deleted: always queued (whatever the space scope), the scan sees the page is gone and forgets it. */
-export async function onPageRemoved(event: { content?: { id?: string | number } } & Ctx, context?: Ctx) {
-  const id = event.content?.id;
-  if (id) await enqueuePages([String(id)], cloudIdOf(event, context));
 }
 
 export async function onIssueChange(event: { issue?: { key?: string } } & Ctx, context?: Ctx) {
@@ -78,18 +77,21 @@ export async function onIssueChange(event: { issue?: { key?: string } } & Ctx, c
   if (pages.length) await enqueuePages(pages, cloudIdOf(event, context));
 }
 
+/** Install triggers cannot run long: the sweep itself runs in the queue consumer (900 s). */
 export async function onInstall(event: Ctx, context?: Ctx) {
-  await fullSweep(cloudIdOf(event, context));
+  await queue.push([{ body: { sweep: true, cloudId: cloudIdOf(event, context) } }]);
 }
 
 export async function dailySweep(event: Ctx, context?: Ctx) {
   await fullSweep(cloudIdOf(event, context));
 }
 
-export async function scanConsumer(event: { body: { pageIds: string[]; cloudId: string } }) {
+export async function scanConsumer(event: { body: { pageIds?: string[]; sweep?: boolean; cloudId: string } }) {
+  if (event.body.sweep) return fullSweep(event.body.cloudId);
+  const pageIds = event.body.pageIds ?? [];
   await db.migrate();
   const deps = realDeps(event.body.cloudId);
-  for (const id of event.body.pageIds) {
+  for (const id of pageIds) {
     try {
       await scanPage(id, deps);
     } catch (e) {
@@ -97,5 +99,5 @@ export async function scanConsumer(event: { body: { pageIds: string[]; cloudId: 
       console.error(`verity: scan of page ${id} failed`, e);
     }
   }
-  await db.addScanDone(event.body.pageIds.length);
+  await db.addScanDone(pageIds.length);
 }

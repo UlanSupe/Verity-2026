@@ -1,13 +1,14 @@
 # app.id is filled in by `forge register` (needs `forge login`).
 app:
-  id: ari:cloud:ecosystem::app/REPLACE-AFTER-FORGE-REGISTER
+  id: ari:cloud:ecosystem::app/7b96f0a9-482e-44a8-98b2-74c53febac1b
   runtime:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
   rovo:
     tag: verity
-    description: Verified context for people and agents - trust scores and conflicts for Confluence pages
+    description: Verified context for people and agents - trust scores and conflicts
+      for Confluence pages
     keywords:
       - trust
       - stale-docs
@@ -23,11 +24,6 @@ modules:
       events:
         - avi:confluence:created:page
         - avi:confluence:updated:page
-    - key: on-page-removed
-      function: on-page-removed-fn
-      events:
-        - avi:confluence:trashed:page
-        - avi:confluence:deleted:page
     - key: on-issue-change
       function: on-issue-change-fn
       events:
@@ -47,7 +43,8 @@ modules:
   rovo:agent:
     - key: verity-agent
       name: Verity
-      description: Answers from verified Confluence pages and flags stale or conflicting ones.
+      description: Answers from verified Confluence pages and flags stale or
+        conflicting ones.
       prompt: resource:prompts;verity-agent.txt
       conversationStarters:
         - How do I deploy payments-api?
@@ -73,7 +70,9 @@ modules:
       name: Get trusted context
       function: get-trusted-context-fn
       actionVerb: GET
-      description: Searches Confluence and returns the best pages for a question ranked by relevance and trust score, with warnings and replacement pages.
+      description: Searches Confluence and returns the best pages for a question
+        ranked by relevance and trust score, with warnings and replacement
+        pages.
       inputs:
         query:
           title: Query
@@ -89,7 +88,8 @@ modules:
       name: Get page trust
       function: get-page-trust-fn
       actionVerb: GET
-      description: Returns the trust score of one Confluence page with every piece of evidence and its conflicts.
+      description: Returns the trust score of one Confluence page with every piece of
+        evidence and its conflicts.
       inputs:
         pageId:
           title: Page ID
@@ -116,7 +116,8 @@ modules:
       name: Record conflict verdict
       function: record-verdict-fn
       actionVerb: UPDATE
-      description: Confirms or dismisses a conflict between two pages. Only call after the user explicitly agrees.
+      description: Confirms or dismisses a conflict between two pages. Only call after
+        the user explicitly agrees.
       inputs:
         conflictId:
           title: Conflict ID
@@ -193,13 +194,10 @@ modules:
       handler: index.createFixTaskAction
     - key: on-page-change-fn
       handler: index.onPageChange
-    - key: on-page-removed-fn
-      handler: index.onPageRemoved
     - key: on-issue-change-fn
       handler: index.onIssueChange
     - key: on-install-fn
       handler: index.onInstall
-      timeoutSeconds: 900
     - key: daily-sweep-fn
       handler: index.dailySweep
       timeoutSeconds: 900
@@ -222,6 +220,7 @@ resources:
 permissions:
   scopes:
     - read:confluence-content.permission
+    - read:confluence-content.summary
     - read:page:confluence
     - read:space:confluence
     - search:confluence

@@ -2,7 +2,7 @@
 # Use only if review rejects the full manifest: cp manifest.marketplace-lite.yml manifest.yml
 # app.id is filled in by `forge register` (needs `forge login`).
 app:
-  id: ari:cloud:ecosystem::app/REPLACE-AFTER-FORGE-REGISTER
+  id: ari:cloud:ecosystem::app/7b96f0a9-482e-44a8-98b2-74c53febac1b
   runtime:
     name: nodejs24.x
     memoryMB: 256
@@ -25,11 +25,6 @@ modules:
       events:
         - avi:confluence:created:page
         - avi:confluence:updated:page
-    - key: on-page-removed
-      function: on-page-removed-fn
-      events:
-        - avi:confluence:trashed:page
-        - avi:confluence:deleted:page
     - key: on-issue-change
       function: on-issue-change-fn
       events:
@@ -186,13 +181,10 @@ modules:
       handler: index.createFixTaskAction
     - key: on-page-change-fn
       handler: index.onPageChange
-    - key: on-page-removed-fn
-      handler: index.onPageRemoved
     - key: on-issue-change-fn
       handler: index.onIssueChange
     - key: on-install-fn
       handler: index.onInstall
-      timeoutSeconds: 900
     - key: daily-sweep-fn
       handler: index.dailySweep
       timeoutSeconds: 900
@@ -215,6 +207,7 @@ resources:
 permissions:
   scopes:
     - read:confluence-content.permission
+    - read:confluence-content.summary
     - read:page:confluence
     - read:space:confluence
     - search:confluence
