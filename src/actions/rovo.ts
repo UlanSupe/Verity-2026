@@ -1,4 +1,4 @@
-import { redactConflicts } from '../access/visibility';
+import { redactConflicts, type PublicConflict } from '../access/visibility';
 import * as db from '../data/db';
 import { cloudIdOf, enqueuePages } from '../scan/handlers';
 import * as confluence from '../sources/confluence';
@@ -21,6 +21,7 @@ export function accountIdOf(_payload: unknown, context: InvocationContext): stri
 
 export const serviceDeps = (cloudId: string): ServiceDeps => ({
   getPage: confluence.getPage,
+  displayNames: confluence.displayNames,
   canEdit: confluence.canEdit, visiblePageIds: confluence.visiblePageIds, isAdmin: confluence.isConfluenceAdmin,
   canCreateIssues: jira.canCreateIssues, isUserActive: jira.isUserActive, isAssignable: jira.isAssignable, createIssue: jira.createIssue,
   enqueue: (ids) => enqueuePages(ids, cloudId), db,
@@ -41,6 +42,12 @@ async function respond(fn: () => Promise<Record<string, unknown>>) {
   }
 }
 
+/** Agents get a name to say, not only an account id. */
+async function withAskNames(conflicts: PublicConflict[]) {
+  const names = await confluence.displayNames(conflicts.flatMap((c) => (c.askAccountId ? [c.askAccountId] : [])));
+  return conflicts.map(({ askAccountId, ...c }) => (askAccountId ? { ...c, ask: { accountId: askAccountId, name: names[askAccountId] } } : c));
+}
+
 export const getTrustedContextAction = (payload: Payload) => respond(async () => {
   const query = str(payload.query);
   if (!query) throw new Error('query is required');
@@ -53,7 +60,7 @@ export const getPageTrustAction = (payload: Payload, context?: InvocationContext
   const cloudId = cloudIdOf(payload, context);
   const t = await pageTrust(pageId, accountIdOf(payload, context), cloudId, readDeps(cloudId));
   if (!t.row) return { pageId, status: 'unscanned' };
-  return { page: t.row, replacedBy: t.replacement, signals: t.signals, conflicts: t.conflicts };
+  return { page: t.row, replacedBy: t.replacement, signals: t.signals, conflicts: await withAskNames(t.conflicts) };
 });
 
 export const listConflictsAction = (payload: Payload) => respond(async () => {
@@ -62,7 +69,7 @@ export const listConflictsAction = (payload: Payload) => respond(async () => {
   const state = (str(payload.state) ?? 'open') as ConflictState;
   const rows = await db.conflictsForSpace(spaceKey, state);
   const visible = await confluence.visiblePageIds([...new Set(rows.flatMap((c) => [c.pageA, c.pageB]))]);
-  return { conflicts: redactConflicts(rows, visible) };
+  return { conflicts: await withAskNames(redactConflicts(rows, visible)) };
 });
 
 export const recordVerdictAction = (payload: Payload, context?: InvocationContext) => respond(async () => {

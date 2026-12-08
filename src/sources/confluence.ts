@@ -80,6 +80,23 @@ export async function search(cql: string, limit: number): Promise<{ pageId: stri
     }));
 }
 
+/** Display names of these accounts, as the caller sees them. Lookups that fail are left out. */
+export async function displayNames(ids: string[]): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  await Promise.all([...new Set(ids)].map(async (id) => {
+    try {
+      const res = await asUser().requestConfluence(route`/wiki/rest/api/user?accountId=${id}`);
+      if (res.ok) {
+        const name = (await res.json()).displayName;
+        if (name) out[id] = name;
+      }
+    } catch {
+      // a name is a nicety: the account id still identifies the person
+    }
+  }));
+  return out;
+}
+
 /** Which of these pages the calling user can open. */
 export async function visiblePageIds(ids: string[]): Promise<Set<string>> {
   const visible = new Set<string>();

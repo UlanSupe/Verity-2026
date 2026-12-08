@@ -59,6 +59,7 @@ function fakeDeps(o: {
       conflictsForPage: async (id) => [...conflicts.values()].filter((c) => c.pageA === id || c.pageB === id).map((c, i) => ({
         ...c, id: i, titleA: rows.get(c.pageA)!.title, titleB: rows.get(c.pageB)!.title,
         lastModifiedA: rows.get(c.pageA)!.lastModified, lastModifiedB: rows.get(c.pageB)!.lastModified,
+        editorA: null, editorB: null, ownerA: null, ownerB: null,
       })),
       replaceLinks: async (id, keys) => { const prev = links.get(id) ?? []; links.set(id, keys); return prev; },
       replaceSignals: async (id, s) => { signals.set(id, s); },

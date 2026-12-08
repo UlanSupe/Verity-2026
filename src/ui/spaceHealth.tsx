@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Box, Button, DynamicTable, Heading, Inline, Link, Lozenge, ProgressBar, SectionMessage, Spinner, Stack, Strong, Text,
+  Box, Button, DynamicTable, Heading, Inline, Link, Lozenge, ProgressBar, SectionMessage, Spinner, Stack, Strong, Text, User,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { LOZENGE } from './format';
@@ -77,10 +77,13 @@ function App() {
       {h.conflicts.length ? h.conflicts.map((c) => (
         <Box key={c.id} padding="space.150" backgroundColor="color.background.neutral.subtle">
           <Inline space="space.200" alignBlock="center" spread="space-between">
-            <Text>
-              <Strong>{c.attribute}</Strong> of {c.subject}: <Strong>{c.mine.value}</Strong> in {c.mine.title}
-              {'hidden' in c.other ? ' vs a page you can\'t access' : <> vs <Strong>{c.other.value}</Strong> in {c.other.title}</>}
-            </Text>
+            <Stack space="space.050">
+              <Text>
+                <Strong>{c.attribute}</Strong> of {c.subject}: <Strong>{c.mine.value}</Strong> in {c.mine.title}
+                {'hidden' in c.other ? ' vs a page you can\'t access' : <> vs <Strong>{c.other.value}</Strong> in {c.other.title}</>}
+              </Text>
+              {c.askAccountId ? <Inline space="space.050" alignBlock="center"><Text>Ask</Text><User accountId={c.askAccountId} /></Inline> : null}
+            </Stack>
             <Inline space="space.100">
               <Button appearance="subtle" onClick={() => verdict(c.id, 'confirmed')}>Confirm</Button>
               <Button appearance="subtle" onClick={() => verdict(c.id, 'dismissed')}>Dismiss</Button>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
-  Box, Button, Heading, Inline, Link, Lozenge, SectionMessage, Select, Spinner, Stack, Strong, Text, Textfield,
+  Box, Button, Heading, Inline, Link, Lozenge, SectionMessage, Select, Spinner, Stack, Strong, Text, Textfield, User,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { LOZENGE } from './format';
@@ -43,6 +43,7 @@ function Conflicts({ conflicts, canEdit, onVerdict }: { conflicts: PublicConflic
               <Strong>{c.attribute}</Strong> of {c.subject}: <Strong>{c.mine.value}</Strong> here
               {'hidden' in c.other ? ' — conflicts with a page you can\'t access' : <> vs <Strong>{c.other.value}</Strong> in {c.other.title}</>}
             </Text>
+            {c.askAccountId ? <Inline space="space.050" alignBlock="center"><Text>Ask</Text><User accountId={c.askAccountId} /></Inline> : null}
             <Inline space="space.100" alignBlock="center">
               <Lozenge>{c.state}</Lozenge>
               {canEdit && c.state === 'open' ? (

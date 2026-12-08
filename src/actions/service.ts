@@ -1,3 +1,4 @@
+import { redactConflicts } from '../access/visibility';
 import * as db from '../data/db';
 import * as confluence from '../sources/confluence';
 import * as jira from '../sources/jira';
@@ -20,8 +21,9 @@ export type ServiceDeps = {
   createIssue: typeof jira.createIssue;
   enqueue: (ids: string[]) => Promise<void>;
   getPage: typeof confluence.getPage;
+  displayNames: typeof confluence.displayNames;
   db: Pick<typeof db, 'getPages' | 'setVerified' | 'setSupersededBy' | 'getConflict' | 'setConflictState' | 'getSignals' | 'getSettings'
-    | 'saveSettings' | 'projectCounts'>;
+    | 'saveSettings' | 'projectCounts' | 'conflictsForPage'>;
 };
 
 async function editablePage(pageId: string, accountId: string, deps: ServiceDeps): Promise<db.PageRow> {
@@ -76,6 +78,12 @@ export async function createFixTask(pageId: string, accountId: string, projectKe
   const owner = row.ownerId;
   const ownerOk = !!owner && (await deps.isUserActive(owner)) === true && (await deps.isAssignable(project, owner));
   const problems = (await deps.db.getSignals(pageId)).filter((s) => s.weight < 0).map((s) => s.message);
+  // Who to ask: the newer page's last editor, named only if the caller can see that page.
+  const rows = (await deps.db.conflictsForPage(pageId)).filter((c) => c.state === 'open');
+  const visible = await deps.visiblePageIds([...new Set(rows.flatMap((c) => [c.pageA, c.pageB]))]);
+  const asks = redactConflicts(rows, visible, pageId).flatMap((c) => ('hidden' in c.other || !c.askAccountId ? [] : [{ id: c.askAccountId, page: c.other.title }]));
+  const names = asks.length ? await deps.displayNames(asks.map((a) => a.id)) : {};
+  const askLines = [...new Set(asks.map((a) => (names[a.id] ? `Ask ${names[a.id]} (last edited ${a.page})` : `Ask the last editor of ${a.page}`)))];
   return deps.createIssue({
     projectKey: project,
     summary: `Verity: review "${row.title}" (trust ${row.trustScore ?? '?'})`,
@@ -83,6 +91,7 @@ export async function createFixTask(pageId: string, accountId: string, projectKe
     descriptionLines: [
       `Verity flagged this Confluence page as ${row.status ?? 'unscored'}: ${row.url}`,
       ...problems,
+      ...askLines,
       ...(ownerOk ? [] : ['The page owner is not available (inactive or not in this project): please triage.']),
     ],
   });

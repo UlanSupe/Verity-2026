@@ -14,7 +14,7 @@ const page = (id: string, o: Partial<PageRow> = {}): PageRow => ({
 
 function deps(o: {
   editors?: Record<string, string[]>; active?: boolean; assignable?: boolean; projects?: Record<string, number>; mapping?: Record<string, string>;
-  visible?: string[]; canCreate?: boolean; admin?: boolean; gone?: boolean;
+  visible?: string[]; canCreate?: boolean; admin?: boolean; gone?: boolean; conflicts?: string[];
 } = {}) {
   const created: Parameters<ServiceDeps['createIssue']>[0][] = [];
   const pages = new Map([['1', page('1')], ['2', page('2')]]);
@@ -30,6 +30,7 @@ function deps(o: {
     isAssignable: async () => o.assignable ?? true,
     createIssue: async (input) => { created.push(input); return { key: 'PAY-500', url: 'https://x/browse/PAY-500' }; },
     enqueue: async (ids) => { enqueued.push(...ids); },
+    displayNames: async (ids) => Object.fromEntries(ids.filter((i) => i === 'u2').map((i) => [i, 'Ann Lee'])),
     getPage: async (id) => (o.gone ? null : { pageId: id, spaceKey: 'PAY', title: `Page ${id}`, url: '', storage: '', lastModified: new Date(0), ownerId: 'owner', authorId: 'owner', version: 7, lastEditorId: 'editor' }),
     db: {
       getPages: async (ids) => ids.flatMap((id) => (pages.has(id) ? [pages.get(id)!] : [])),
@@ -38,7 +39,7 @@ function deps(o: {
       saveSettings: async (s) => { saved.push(s); },
       getConflict: async (id) => (id === 7 ? {
         id: 7, pageA: '1', pageB: '2', titleA: 'A', titleB: 'B', lastModifiedA: new Date(0), lastModifiedB: new Date(0),
-        subject: 's', attribute: 'a', valueA: 'x', valueB: 'y', state: 'open',
+        subject: 's', attribute: 'a', valueA: 'x', valueB: 'y', state: 'open', editorA: null, editorB: null, ownerA: null, ownerB: null,
       } : null),
       setConflictState: async (id, state) => { states[id] = state; },
       getSignals: async () => [
@@ -47,6 +48,11 @@ function deps(o: {
       ],
       getSettings: async () => ({ spaces: 'all', projectBySpace: o.mapping ?? {}, verificationDays: 90, driftDays: 14 }),
       projectCounts: async () => o.projects ?? { PAY: 3, OPS: 1 },
+      conflictsForPage: async () => (o.conflicts ?? []).map((c, i) => ({
+        id: i, pageA: '1', pageB: '2', titleA: 'Page 1', titleB: 'Platform changes — November', lastModifiedA: new Date(0), lastModifiedB: new Date(1000),
+        subject: 'notifications', attribute: 'port', valueA: '7120', valueB: '7220', state: 'open' as const,
+        editorA: null, editorB: c, ownerA: null, ownerB: null,
+      })),
     },
   };
   return { d, created, pages, states, enqueued, saved };
@@ -115,5 +121,14 @@ describe('service', () => {
     const a = deps({ admin: true });
     await saveSettings({ spaces: ['PAY', 7] as never, projectBySpace: { PAY: ' pay ', X: 'bad key!' }, verificationDays: -1, driftDays: 30 }, a.d);
     expect(a.saved).toEqual([{ spaces: ['PAY', '7'], projectBySpace: { PAY: 'PAY' }, verificationDays: 90, driftDays: 30 }]);
+  });
+});
+
+describe('fix task names who to ask', () => {
+  it('adds one "Ask" line per open conflict, with the newer page', async () => {
+    const t = deps({ editors: { '1': ['editor'] }, conflicts: ['u2', 'u9'] });
+    await createFixTask('1', 'editor', 'PAY', t.d);
+    expect(t.created[0].descriptionLines).toContain('Ask Ann Lee (last edited Platform changes — November)');
+    expect(t.created[0].descriptionLines).toContain('Ask the last editor of Platform changes — November');
   });
 });
