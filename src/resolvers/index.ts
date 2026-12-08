@@ -84,13 +84,10 @@ resolver.define('saveSettings', async (req: Req & { context: { moduleKey?: strin
 
 resolver.define('getConnections', async () => ({ jira: await jira.ping(), twg: await twg.ping() }));
 
+// Runs in the Jira installation, whose database is empty: scores come from the pages' published property.
 resolver.define('getIssueDocs', async (req: Req & { context: { extension?: { issue?: { key?: string } } } }) => {
   const issueKey = String(req.payload.issueKey ?? req.context.extension?.issue?.key ?? '');
-  await db.migrate();
-  const ids = await db.pagesLinkedTo(issueKey);
-  const visible = await confluence.visiblePageIds(ids);
-  return (await db.getPages(ids.filter((id) => visible.has(id))))
-    .map(({ pageId, title, url, trustScore, status }) => ({ pageId, title, url, trustScore, status }));
+  return issueKey ? confluence.pagesMentioning(issueKey) : [];
 });
 
 export const handler = resolver.getDefinitions();

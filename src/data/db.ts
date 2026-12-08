@@ -211,10 +211,6 @@ export async function twgLinksFor(pageId: string): Promise<string[]> {
   return (await q<{ k: string }>(`SELECT issue_key AS k FROM twg_links WHERE page_id = ?`, pageId)).map((r) => r.k);
 }
 
-export async function pagesLinkedTo(issueKey: string): Promise<string[]> {
-  return (await q<{ pageId: string }>(`SELECT DISTINCT page_id AS pageId FROM page_links WHERE issue_key = ?`, issueKey)).map((r) => String(r.pageId));
-}
-
 export async function projectCounts(spaceKey: string): Promise<Record<string, number>> {
   const rows = await q<{ project: string; n: number }>(`SELECT SUBSTRING_INDEX(l.issue_key, '-', 1) AS project, COUNT(*) AS n
     FROM page_links l JOIN pages p ON p.page_id = l.page_id WHERE p.space_key = ? GROUP BY project`, spaceKey);

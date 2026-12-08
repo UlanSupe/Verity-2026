@@ -22,8 +22,8 @@ function Evidence({ signals }: { signals: Signal[] }) {
     <Stack space="space.100">
       {[...signals].sort((a, b) => a.weight - b.weight).map((s) => (
         <Inline key={s.kind} space="space.100" alignBlock="center">
-          <Lozenge appearance={s.weight < 0 ? 'removed' : 'success'}>{s.weight > 0 ? `+${s.weight}` : String(s.weight)}</Lozenge>
-          <Text>{s.message}</Text>
+          {/* Weight and message in one text run: as separate flex items the weight shrinks to "-…" or wraps to "-2 / 5". */}
+          <Text><Strong>{s.weight > 0 ? `+${s.weight}` : String(s.weight)}</Strong>{'  '}{s.message}</Text>
           {typeof s.evidence.source === 'string' ? <Text size="small" color="color.text.subtlest">{SOURCE[s.evidence.source]}</Text> : null}
         </Inline>
       ))}

@@ -11,8 +11,8 @@ const row = (id: string, o: Partial<PageRow> = {}): PageRow => ({
   trustScore: 40, status: 'risk', verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: new Date(0), ...o,
 });
 
-function deps(o: { visible: string[]; graph?: string[] | null; stored?: string[] }) {
-  const pages = new Map([['1', row('1', { supersededBy: '2' })], ['2', row('2')]]);
+function deps(o: { visible: string[]; graph?: string[] | null; stored?: string[]; scannedAt?: Date }) {
+  const pages = new Map([['1', row('1', { supersededBy: '2', scannedAt: o.scannedAt ?? new Date() })], ['2', row('2')]]);
   const enqueued: string[] = [];
   const twg: Record<string, string[]> = { '1': o.stored ?? [] };
   const d: ReadDeps = {
@@ -48,5 +48,14 @@ describe('pageTrust', () => {
     expect(t.enqueued).toEqual(['1']);
     await pageTrust('1', 'reader', 'cloud', t.d);
     expect(t.enqueued).toEqual(['1']);
+  });
+
+  it('a score older than 10 minutes is rescanned when someone opens the page (linked issues may have changed)', async () => {
+    const stale = deps({ visible: ['1'], scannedAt: new Date(Date.now() - 11 * 60_000) });
+    await pageTrust('1', 'reader', 'cloud', stale.d);
+    expect(stale.enqueued).toEqual(['1']);
+    const fresh = deps({ visible: ['1'], scannedAt: new Date(Date.now() - 60_000) });
+    await pageTrust('1', 'reader', 'cloud', fresh.d);
+    expect(fresh.enqueued).toEqual([]);
   });
 });

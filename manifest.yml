@@ -24,10 +24,6 @@ modules:
       events:
         - avi:confluence:created:page
         - avi:confluence:updated:page
-    - key: on-issue-change
-      function: on-issue-change-fn
-      events:
-        - avi:jira:updated:issue
     - key: on-install
       function: on-install-fn
       events:
@@ -194,8 +190,6 @@ modules:
       handler: index.createFixTaskAction
     - key: on-page-change-fn
       handler: index.onPageChange
-    - key: on-issue-change-fn
-      handler: index.onIssueChange
     - key: on-install-fn
       handler: index.onInstall
     - key: daily-sweep-fn
@@ -221,6 +215,7 @@ permissions:
   scopes:
     - read:confluence-content.permission
     - read:confluence-content.summary
+    - write:confluence-props
     - read:page:confluence
     - read:space:confluence
     - search:confluence

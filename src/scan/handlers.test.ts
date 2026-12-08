@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('@forge/sql', () => ({ sql: {}, migrationRunner: {} }));
 vi.mock('@forge/events', () => ({ Queue: class { push = vi.fn(); } }));
 vi.mock('@forge/api', () => ({ asApp: vi.fn(), asUser: vi.fn(), route: vi.fn(), assumeTrustedRoute: vi.fn() }));
-const { toBatches, cloudIdOf } = await import('./handlers');
+const { toBatches, cloudIdOf, isJiraInstallation } = await import('./handlers');
 
 describe('scan handlers helpers', () => {
   it('toBatches splits ids into groups of 25', () => {
@@ -15,5 +15,11 @@ describe('scan handlers helpers', () => {
     expect(cloudIdOf({ context: { cloudId: 'c-1' } })).toBe('c-1');
     expect(cloudIdOf({}, { installContext: 'ari:cloud:confluence::site/abc-123' })).toBe('abc-123');
     expect(cloudIdOf({ cloudId: 'c-2' })).toBe('c-2');
+  });
+
+  it('isJiraInstallation: the Jira installation has its own (empty) database and must not scan', () => {
+    expect(isJiraInstallation({}, { installContext: 'ari:cloud:jira::site/abc' })).toBe(true);
+    expect(isJiraInstallation({ installContext: 'ari:cloud:confluence::site/abc' })).toBe(false);
+    expect(isJiraInstallation({}, {})).toBe(false);
   });
 });

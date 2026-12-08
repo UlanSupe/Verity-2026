@@ -22,6 +22,13 @@ export function cloudIdOf(event: Ctx, context?: Ctx): string {
   return '';
 }
 
+/**
+ * Forge SQL is per installation: the Jira installation of this app has its own, empty database.
+ * All data lives in the Confluence installation; the Jira one never scans.
+ */
+export const isJiraInstallation = (event: Ctx, context?: Ctx) =>
+  /^ari:cloud:jira:/.test(context?.installContext ?? event?.installContext ?? '');
+
 export async function enqueuePages(ids: string[], cloudId: string): Promise<void> {
   // A push takes at most 50 events.
   for (const events of toBatches(toBatches(ids, BATCH), 50)) {
@@ -31,6 +38,7 @@ export async function enqueuePages(ids: string[], cloudId: string): Promise<void
 
 export const realDeps = (cloudId: string): ScanDeps => ({
   getPage: confluence.getPage,
+  publishTrust: confluence.publishTrust,
   getIssues: jira.getIssues,
   isUserActive: jira.isUserActive,
   projectKeys: jira.projectKeys,
@@ -69,24 +77,18 @@ export async function onPageChange(event: { content?: { id?: string | number; sp
   if (id && (await inScope(event.content?.space?.key))) await enqueuePages([String(id)], cloudIdOf(event, context));
 }
 
-export async function onIssueChange(event: { issue?: { key?: string } } & Ctx, context?: Ctx) {
-  const key = event.issue?.key;
-  if (!key) return;
-  await db.migrate();
-  const pages = await db.pagesLinkedTo(key);
-  if (pages.length) await enqueuePages(pages, cloudIdOf(event, context));
-}
-
 /** Install triggers cannot run long: the sweep itself runs in the queue consumer (900 s). */
 export async function onInstall(event: Ctx, context?: Ctx) {
+  if (isJiraInstallation(event, context)) return;
   await queue.push([{ body: { sweep: true, cloudId: cloudIdOf(event, context) } }]);
 }
 
 export async function dailySweep(event: Ctx, context?: Ctx) {
+  if (isJiraInstallation(event, context)) return;
   await fullSweep(cloudIdOf(event, context));
 }
 
-export async function scanConsumer(event: { body: { pageIds?: string[]; sweep?: boolean; cloudId: string } }) {
+export async function scanConsumer(event: { body: { pageIds?: string[]; sweep?: boolean; cloudId: string } }, context?: { installContext?: string; installation?: unknown }) {
   if (event.body.sweep) return fullSweep(event.body.cloudId);
   const pageIds = event.body.pageIds ?? [];
   await db.migrate();

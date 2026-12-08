@@ -89,6 +89,35 @@ export async function visiblePageIds(ids: string[]): Promise<Set<string>> {
   return visible;
 }
 
+const TRUST_PROP = 'verity-trust';
+type Trust = { score: number; status: string };
+
+/**
+ * Publishes a page's score as a content property. The Jira installation of this app has its own database,
+ * so the Jira issue panel reads scores from here. Only written when it changed (no write per scan).
+ */
+export async function publishTrust(pageId: string, value: Trust): Promise<void> {
+  const list = await json(await asApp().requestConfluence(route`/wiki/api/v2/pages/${pageId}/properties?key=${TRUST_PROP}`));
+  const cur = list.results?.[0];
+  if (cur && cur.value?.score === value.score && cur.value?.status === value.status) return;
+  const init = (method: string, body: unknown) => ({
+    method, headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body),
+  });
+  await json(await asApp().requestConfluence(
+    cur ? route`/wiki/api/v2/pages/${pageId}/properties/${cur.id}` : route`/wiki/api/v2/pages/${pageId}/properties`,
+    cur ? init('PUT', { key: TRUST_PROP, value, version: { number: cur.version.number + 1 } }) : init('POST', { key: TRUST_PROP, value })));
+}
+
+/** Pages the calling user can open that mention an issue key, with their published score. */
+export async function pagesMentioning(issueKey: string): Promise<{ pageId: string; title: string; url: string; trustScore: number | null; status: string | null }[]> {
+  const hits = await search(`type = page AND text ~ "\\"${issueKey.replace(/[^A-Z0-9-]/gi, '')}\\""`, 10);
+  return Promise.all(hits.map(async (h) => {
+    const body = await json(await asUser().requestConfluence(route`/wiki/api/v2/pages/${h.pageId}/properties?key=${TRUST_PROP}`)).catch(() => null);
+    const t: Trust | undefined = body?.results?.[0]?.value;
+    return { pageId: h.pageId, title: h.title, url: h.url, trustScore: t?.score ?? null, status: t?.status ?? null };
+  }));
+}
+
 /** Whether the calling user is a Confluence administrator. */
 export async function isConfluenceAdmin(): Promise<boolean> {
   try {

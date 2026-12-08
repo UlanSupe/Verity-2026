@@ -13,6 +13,7 @@ export type ScanDeps = {
   getIssues: typeof jira.getIssues;
   isUserActive: typeof jira.isUserActive;
   projectKeys: typeof jira.projectKeys;
+  publishTrust: typeof confluence.publishTrust;
   enqueue: (ids: string[]) => Promise<void>;
   db: Pick<typeof db, 'getSettings' | 'getPages' | 'upsertPageMeta' | 'setPageScore' | 'removePage' | 'replaceFacts' | 'factsMatching'
     | 'syncConflicts' | 'conflictsForPage' | 'replaceLinks' | 'replaceSignals' | 'twgLinksFor'>;
@@ -25,7 +26,7 @@ const otherSide = (pageId: string, c: { pageA: string; pageB: string }) => (c.pa
 
 /** Recompute everything Verity knows about one page and store it. A deleted or trashed page is forgotten (returns null). */
 export async function scanPage(pageId: string, deps: ScanDeps, now = new Date()): Promise<PageRow | null> {
-  const [page, settings] = await Promise.all([deps.getPage(pageId), deps.db.getSettings()]);
+  const [page, settings, [previous]] = await Promise.all([deps.getPage(pageId), deps.db.getSettings(), deps.db.getPages([pageId])]);
   if (!page) {
     const dependents = await deps.db.removePage(pageId);
     if (dependents.length) await deps.enqueue(dependents);
@@ -46,7 +47,9 @@ export async function scanPage(pageId: string, deps: ScanDeps, now = new Date())
   const conflicts = await deps.db.conflictsForPage(pageId);
   const after = new Set(conflicts.map((c) => otherSide(pageId, c)));
   // Pages whose conflict set changed need their own score refreshed (once: unchanged pairs don't re-enqueue).
-  const changed = [...new Set([...before, ...after])].filter((id) => before.has(id) !== after.has(id));
+  // After an edit every conflicting page does: which side is older (and penalized) may have flipped.
+  const edited = !!previous && previous.lastModified.getTime() !== page.lastModified.getTime();
+  const changed = [...new Set([...before, ...after])].filter((id) => edited ? after.has(id) || before.has(id) : before.has(id) !== after.has(id));
   if (changed.length) await deps.enqueue(changed);
 
   // Links: keys in the page text that name a real Jira project (not UTF-8 or SHA-256), plus stored Teamwork Graph links.
@@ -77,6 +80,11 @@ export async function scanPage(pageId: string, deps: ScanDeps, now = new Date())
   await deps.db.replaceSignals(pageId, signals);
 
   const { score, status } = scoreFrom(signals);
+  console.log(`verity: scanned ${pageId} → ${score} ${status}; text keys ${parsed.jiraKeys.join(',') || '-'}, projects ${projects ? projects.size : 'unknown'}, `
+    + `linked ${issueKeys.join(',') || '-'}, issues ${linkedIssues ? linkedIssues.map((i) => `${i.key}:${i.exists ? i.resolution ?? 'open' : 'missing'}`).join(',') : 'Jira unavailable'}`
+    + `; edited ${page.lastModified.toISOString()}, conflicts ${evidence.conflicts.map((c) => `${c.otherPageId}@${new Date(c.otherLastModified).toISOString()}:${c.state}`).join(',') || '-'}`);
   await deps.db.setPageScore(pageId, score, status, now);
+  // Best effort: the Jira panel shows no score rather than the scan failing.
+  await deps.publishTrust(pageId, { score, status }).catch((e) => console.warn(`verity: publishing score of ${pageId} failed`, e));
   return { ...stored!, trustScore: score, status, scannedAt: now };
 }

@@ -24,7 +24,9 @@ function fakeDeps(o: {
   const signals = new Map<string, Signal[]>();
   const links = new Map<string, string[]>();
   const enqueued: string[] = [];
+  const published: Record<string, unknown> = {};
   const deps: ScanDeps = {
+    publishTrust: async (id, v) => { published[id] = v; },
     getPage: async (id) => o.pages[id],
     getIssues: async (keys) => keys.map((key) => ({ key, exists: true, resolution: null, updated: null, ...o.issues?.[key] })),
     isUserActive: async () => true,
@@ -61,7 +63,7 @@ function fakeDeps(o: {
       replaceSignals: async (id, s) => { signals.set(id, s); },
     },
   };
-  return { deps, rows, conflicts, signals, links, enqueued };
+  return { deps, rows, conflicts, signals, links, enqueued, published };
 }
 
 const oldRunbook = page('1', 'Payments API Runbook', '<h2>payments-api</h2><table><tr><td>Port</td><td>8080</td></tr></table><p>Epic PAY-120</p>', 200);
@@ -142,5 +144,23 @@ describe('scanPage', () => {
     expect(f.rows.has('2')).toBe(false);
     expect(f.conflicts.size).toBe(0);
     expect(f.enqueued).toEqual(['1']);
+  });
+
+  it('an edit to one side of an existing conflict rescans the other side (who is older may have flipped)', async () => {
+    const f = fakeDeps({ pages: { '1': oldRunbook, '2': newRunbook } });
+    await scanPage('2', f.deps, NOW);
+    await scanPage('1', f.deps, NOW);
+    f.enqueued.length = 0;
+    f.deps.getPage = async (id) => (id === '1' ? { ...oldRunbook, lastModified: NOW } : newRunbook);
+    await scanPage('1', f.deps, NOW);
+    expect(f.enqueued).toEqual(['2']);
+    await scanPage('2', f.deps, NOW); // unchanged page: no ping-pong
+    expect(f.enqueued).toEqual(['2']);
+  });
+
+  it('publishes the score on the page, for the Jira panel (another installation, another database)', async () => {
+    const f = fakeDeps({ pages: { '1': oldRunbook } });
+    const row = await scanPage('1', f.deps, NOW);
+    expect(f.published['1']).toEqual({ score: row!.trustScore, status: row!.status });
   });
 });
