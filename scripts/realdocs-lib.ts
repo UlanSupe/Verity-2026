@@ -1,6 +1,7 @@
 // Verity's fact engine over real, public documentation (offline benchmark, not part of the app).
 import { diffFacts } from '../src/engine/conflicts.ts';
 import { extractFacts } from '../src/engine/facts.ts';
+import { findAgentInstructions } from '../src/engine/injection.ts';
 import { parsePage } from '../src/engine/parse.ts';
 import type { StoredFact } from '../src/types.ts';
 
@@ -9,18 +10,22 @@ type Side = { id: string; title: string; url: string; value: string; excerpt: st
 export type RealConflict = { space: string; older: Side; newer: Side; subject: string; attribute: string };
 export type Label = 'real' | 'false' | 'unclear';
 
-export const conflictId = (c: RealConflict) => `${c.older.id}|${c.newer.id}|${c.subject}|${c.attribute}`;
+export const conflictId = (c: RealConflict) => `${c.older.id}|${c.newer.id}|${c.subject}|${c.attribute}|${c.older.value}|${c.newer.value}`;
 
-/** Every page's facts against every other page's, as Verity's scan does; each pair once, older side by edit date. */
+/** Every page's facts against every other page's, as after a full sweep (each page sees all the others); each pair
+ *  once, older side by edit date. */
 export function analyzeSpace(space: string, pages: RealPage[]) {
   const byId = new Map(pages.map((p) => [p.id, p]));
-  const seen: StoredFact[] = [];
+  const factsOf = new Map(pages.map((p) => [p.id, extractFacts(parsePage(p.storage), p.title)]));
+  const seen: StoredFact[] = [...factsOf].flatMap(([pageId, fs]) => fs.map((f) => ({ ...f, pageId })));
+  const order = new Map(pages.map((p, i) => [p.id, i]));
   const conflicts: RealConflict[] = [];
   let pagesWithFacts = 0;
   for (const p of pages) {
-    const facts = extractFacts(parsePage(p.storage), p.title);
+    const facts = factsOf.get(p.id)!;
     if (facts.length) pagesWithFacts++;
     for (const c of diffFacts(p.id, facts, seen)) {
+      if (order.get(c.pageB)! < order.get(p.id)!) continue; // the earlier page already reported this pair
       const mine = facts.find((f) => f.subject === c.subject && f.attribute === c.attribute && f.value === c.valueA)!;
       const theirs = seen.find((f) => f.pageId === c.pageB && f.subject === c.subject && f.attribute === c.attribute && f.value === c.valueB)!;
       const a: Side = { id: p.id, title: p.title, url: p.url, value: c.valueA, excerpt: mine.excerpt };
@@ -29,11 +34,16 @@ export function analyzeSpace(space: string, pages: RealPage[]) {
       const [older, newer] = p.when < o.when ? [a, b] : [b, a];
       conflicts.push({ space, older, newer, subject: c.subject, attribute: c.attribute });
     }
-    seen.push(...facts.map((f) => ({ ...f, pageId: p.id })));
   }
+  // How often the agent-instruction guard fires on ordinary documentation (its false-positive rate).
+  const flagged = pages.flatMap((p) => {
+    const findings = findAgentInstructions(p.storage);
+    return findings.length ? [{ id: p.id, title: p.title, url: p.url, findings }] : [];
+  });
   return {
-    counts: { pages: pages.length, pagesWithFacts, facts: seen.length, conflicts: conflicts.length, penalizedPages: new Set(conflicts.map((c) => c.older.id)).size },
+    counts: { pages: pages.length, pagesWithFacts, facts: seen.length, conflicts: conflicts.length, penalizedPages: new Set(conflicts.map((c) => c.older.id)).size, agentFlagged: flagged.length },
     conflicts,
+    flagged,
   };
 }
 

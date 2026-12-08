@@ -23,6 +23,9 @@ const GENERIC_HEADINGS = new Set([
   'обзор', 'описание', 'введение', 'откат', 'деплой', 'настройка', 'мониторинг', 'контакты', 'окружение',
 ]);
 const KNOWN_ATTRIBUTES = new Set(Object.keys(ATTRIBUTE_SYNONYMS));
+/** First-column headers of option tables: the rows are settings of the page's own component, not shared names. */
+const OPTION_COLUMNS = new Set(['name', 'option', 'options', 'parameter', 'parameters', 'param', 'property', 'properties',
+  'setting', 'settings', 'key', 'field', 'argument', 'flag', 'config', 'configuration']);
 /** Values that look like settings (numbers, versions, URLs, hosts): free-text labels with these are worth comparing. */
 const TYPED_VALUE = /^(v?\d+(\.\d+)*|https?:\/\/\S+|[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?)$/i;
 
@@ -45,11 +48,22 @@ export function normalizeValue(v: string): string {
 
 export function extractFacts(parsed: ParsedPage, title: string): Fact[] {
   const titleSubject = normKey(title);
+  // A component is named by one token ("payments-api", "ledger"). A heading of several words ("Create a release
+  // branch", "Public interfaces") is a section of this page, so its facts are about the page itself (real Apache
+  // docs, 2026-12-09: release and proposal templates repeat such sections with their own values).
   const subjectOf = (heading: string) => {
     const s = normKey(heading);
-    return s.length < 3 || GENERIC_HEADINGS.has(s) ? titleSubject : s;
+    return s.length < 3 || GENERIC_HEADINGS.has(s) || /\s/.test(s) ? titleSubject : s;
+  };
+  // A table row names a shared thing only if it is one token and the table is not a list of this page's options.
+  const rowSubject = (cell: string, optionTable: boolean) => {
+    const s = normKey(cell);
+    if (optionTable || /\s/.test(s)) return `${titleSubject} / ${s}`;
+    return subjectOf(cell);
   };
   const facts: Fact[] = [];
+  // Tables and prose lines are mostly descriptions ("int | Request id"): keep known attributes and setting-like values.
+  const worth = (attribute: string, value: string) => KNOWN_ATTRIBUTES.has(normAttribute(attribute)) || TYPED_VALUE.test(value.trim());
   const add = (subject: string, attribute: string, value: string, excerpt: string) => {
     const v = value.trim();
     const a = normAttribute(attribute);
@@ -60,19 +74,19 @@ export function extractFacts(parsed: ParsedPage, title: string): Fact[] {
   for (const t of parsed.tables) {
     if (t.header && t.header.length >= 2) {
       // Entity table: first column names the thing, other columns are its attributes.
+      const optionTable = OPTION_COLUMNS.has(normKey(t.header[0]));
       for (const row of t.rows) {
         if (!row[0]) continue;
-        const subject = subjectOf(row[0]);
-        for (let i = 1; i < t.header.length; i++) add(subject, t.header[i], row[i] ?? '', row.join(' | '));
+        const subject = rowSubject(row[0], optionTable);
+        for (let i = 1; i < t.header.length; i++) if (worth(t.header[i], row[i] ?? '')) add(subject, t.header[i], row[i] ?? '', row.join(' | '));
       }
     } else if (!t.header) {
-      for (const row of t.rows) if (row.length === 2) add(subjectOf(t.heading), row[0], row[1], row.join(': '));
+      for (const row of t.rows) if (row.length === 2 && worth(row[0], row[1])) add(subjectOf(t.heading), row[0], row[1], row.join(': '));
     }
   }
   // Prose "Label: value" lines are noisy ("Note: …", "Status: Draft"): keep known attributes and setting-like values.
   for (const l of parsed.labelLines) {
-    if (KNOWN_ATTRIBUTES.has(normAttribute(l.label)) || TYPED_VALUE.test(l.value.trim()))
-      add(subjectOf(l.heading), l.label, l.value, `${l.label}: ${l.value}`);
+    if (worth(l.label, l.value)) add(subjectOf(l.heading), l.label, l.value, `${l.label}: ${l.value}`);
   }
   for (const e of parsed.envVars) add(subjectOf(e.heading), e.name, e.value, `${e.name}=${e.value}`);
   return facts;

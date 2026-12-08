@@ -21,3 +21,13 @@ describe('diffFacts', () => {
     expect(diffFacts('1', [fact('1', '8080'), fact('1', '8080')], [fact('2', '9090')])).toHaveLength(1);
   });
 });
+
+describe('template keys', () => {
+  it('a key stated on 3+ pages with 3+ different values is a template row, not a shared fact', () => {
+    // e.g. "Windows Distribution | apache-camel-1.6.0.zip" on every release page
+    expect(diffFacts('1', [fact('1', '1.6.0')], [fact('2', '1.5.0'), fact('3', '1.4.0')])).toEqual([]);
+  });
+  it('three pages but two values is still a conflict', () => {
+    expect(diffFacts('1', [fact('1', '8080')], [fact('2', '9090'), fact('3', '9090')])).toHaveLength(2);
+  });
+});
