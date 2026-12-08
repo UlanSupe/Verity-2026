@@ -46,19 +46,23 @@ export function normalizeValue(v: string): string {
   return s;
 }
 
+const COMPONENT_NAME = /^\S+( \S+)? (service|api|gateway|server|database|db|cluster|queue|broker|worker|cache|proxy)$/;
+
 export function extractFacts(parsed: ParsedPage, title: string): Fact[] {
   const titleSubject = normKey(title);
   // A component is named by one token ("payments-api", "ledger"). A heading of several words ("Create a release
   // branch", "Public interfaces") is a section of this page, so its facts are about the page itself (real Apache
   // docs, 2026-12-09: release and proposal templates repeat such sections with their own values).
+  // A short name ending in a component word ("Payments Service", "Auth Gateway") is a component too.
+  const shared = (s: string) => !/\s/.test(s) || COMPONENT_NAME.test(s);
   const subjectOf = (heading: string) => {
     const s = normKey(heading);
-    return s.length < 3 || GENERIC_HEADINGS.has(s) || /\s/.test(s) ? titleSubject : s;
+    return s.length < 3 || GENERIC_HEADINGS.has(s) || !shared(s) ? titleSubject : s;
   };
-  // A table row names a shared thing only if it is one token and the table is not a list of this page's options.
+  // A table row names a shared thing only if it is a component name and the table is not a list of this page's options.
   const rowSubject = (cell: string, optionTable: boolean) => {
     const s = normKey(cell);
-    if (optionTable || /\s/.test(s)) return `${titleSubject} / ${s}`;
+    if (optionTable || !shared(s)) return `${titleSubject} / ${s}`;
     return subjectOf(cell);
   };
   const facts: Fact[] = [];

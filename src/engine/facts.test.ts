@@ -87,6 +87,12 @@ describe('real-docs false positives, round 2', () => {
     const row = (v: string) => `<table><tr><th>Component</th><th>Configuration</th></tr><tr><td>JVM Metaspace</td><td>${v}.memory.jvm-metaspace.size</td></tr></table>`;
     expect(clash(['FLIP-104 Jobmanager', row('jobmanager')], ['FLIP-102 TaskManager', row('taskmanager')])).toEqual([]);
   });
+  it('a short heading or row that names a service still meets across pages (final review, 2026-12-09)', () => {
+    const kv = (v: string) => `<h2>Payments Service</h2><table><tr><td>Port</td><td>${v}</td></tr></table>`;
+    expect(clash(['Runbook', kv('8080')], ['Architecture', kv('9090')])).toHaveLength(1);
+    const overview = (v: string) => `<table><tr><th>Service</th><th>Port</th></tr><tr><td>Auth Gateway</td><td>${v}</td></tr></table>`;
+    expect(clash(['Services overview', overview('7001')], ['Network map', overview('7002')])).toHaveLength(1);
+  });
   it('single-token headings and entity tables still meet across pages', () => {
     const kv = (v: string) => `<h2>payments-api</h2><table><tr><td>Port</td><td>${v}</td></tr></table>`;
     expect(clash(['Runbook', kv('8080')], ['Runbook v2', kv('9090')])).toHaveLength(1);
