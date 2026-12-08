@@ -225,6 +225,7 @@ permissions:
     - write:page:confluence
     - read:space:confluence
     - search:confluence
+    - read:confluence-user
     - read:jira-work
     - write:jira-work
     - read:jira-user
