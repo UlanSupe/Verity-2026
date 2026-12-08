@@ -49,11 +49,12 @@ function App() {
     setDemoBusy(true);
     setDemoMsg(null);
     try {
-      const r = (await invoke('loadDemo', demo)) as { issues: string[]; pagesCreated: number; pagesExisting: number; wontDo: boolean };
+      const r = (await invoke('loadDemo', demo)) as { issues: string[]; pagesCreated: number; pagesExisting: number; wontDo: boolean; fxDone: boolean };
       setDemoMsg({
         ok: true,
         text: `Loaded: issues ${r.issues.join(', ')}; ${r.pagesCreated} pages created, ${r.pagesExisting} already there. `
           + (r.wontDo ? `${r.issues[0]} is closed as Won't Do. ` : `Close ${r.issues[0]} as Won't Do by hand: your workflow refused it. `)
+          + (r.fxDone ? `${r.issues[3]} is Done; click Scan Jira now to compare it with the pages. ` : `Close ${r.issues[3]} as Done by hand, then click Scan Jira now. `)
           + `Open the space's Verity Health page in a minute.`,
       });
     } catch (e) {
@@ -125,7 +126,7 @@ function App() {
         <Heading size="small">Demo data</Heading>
         <Text color="color.text.subtle">
           Try Verity on a story with planted problems: a runbook built on an epic closed as Won't Do, and two runbooks
-          that give payments-api different ports. Creates 3 issues in the Jira project and 32 pages in the space, as you.
+          that give payments-api different ports. Creates 4 issues in the Jira project and 33 pages in the space, as you.
           Use an empty space and a test project. Running it again only adds what is missing.
         </Text>
         <Inline space="space.100" alignBlock="end">

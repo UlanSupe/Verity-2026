@@ -4,7 +4,7 @@ import { demoPages } from './demo.ts';
 
 /** In-memory Jira + Confluence behind the same REST paths the loader uses. */
 function fakeSite(opts: { resolutionOnTransition?: boolean; spaces?: Record<string, string> } = {}) {
-  const issues: { key: string; summary: string; status: string; resolution: string | null }[] = [];
+  const issues: { key: string; summary: string; status: string; resolution: string | null; description?: unknown }[] = [];
   const pages: { spaceId: string; title: string; body: string }[] = [];
   const spaces = opts.spaces ?? { PAYDEMO: '42' };
   const log: string[] = [];
@@ -23,7 +23,7 @@ function fakeSite(opts: { resolutionOnTransition?: boolean; spaces?: Record<stri
     }
     if (method === 'POST' && path === '/rest/api/3/issue') {
       const key = `PAY-${issues.length + 1}`;
-      issues.push({ key, summary: body.fields.summary, status: 'To Do', resolution: null });
+      issues.push({ key, summary: body.fields.summary, status: 'To Do', resolution: null, description: body.fields.description });
       return { key };
     }
     if ((m = path.match(/^\/rest\/api\/3\/issue\/(PAY-\d+)(.*)$/))) {
@@ -51,6 +51,14 @@ function fakeSite(opts: { resolutionOnTransition?: boolean; spaces?: Record<stri
 
 const ALL = demoPages({ epic: 'x', refunds: 'x', missing: 'x' }).length;
 
+describe('demoPages', () => {
+  it('has 33 pages, including the Payments FAQ trap', () => {
+    const titles = demoPages({ epic: 'x', refunds: 'x', missing: 'x' }).map((p) => p.title);
+    expect(titles).toHaveLength(33);
+    expect(titles).toContain('Payments FAQ');
+  });
+});
+
 describe('loadDemo', () => {
   it('creates the issues and pages, and closes the epic as Won\'t Do', async () => {
     const site = fakeSite();
@@ -60,14 +68,19 @@ describe('loadDemo', () => {
     expect(site.pages).toHaveLength(ALL);
     // The runbook links the real epic key, so the scan can find the abandoned work.
     expect(site.pages.find((p) => p.title === 'Payments API Runbook')!.body).toContain('PAY-1');
-    expect(r).toEqual({ issues: ['PAY-1', 'PAY-2', 'PAY-3'], pagesCreated: ALL, pagesExisting: 0, wontDo: true });
+    expect(r).toEqual({ issues: ['PAY-1', 'PAY-2', 'PAY-3', 'PAY-4'], pagesCreated: ALL, pagesExisting: 0, wontDo: true, fxDone: true });
+    // The fx-rates issue is finished after the pages exist, so the fx-rates page is the older side.
+    expect(site.issues[3]).toMatchObject({ status: 'Done', resolution: 'Done' });
+    expect(JSON.stringify(site.issues[3].description)).toContain('7204');
+    const closedFx = site.log.findIndex((l) => l === 'POST /rest/api/3/issue/PAY-4/transitions');
+    expect(closedFx).toBeGreaterThan(site.log.lastIndexOf('POST /wiki/api/v2/pages'));
   });
 
   it('is idempotent: a second run reuses issues and pages', async () => {
     const site = fakeSite();
     await loadDemo(site.call, { projectKey: 'PAY', spaceKey: 'PAYDEMO' });
     const r = await loadDemo(site.call, { projectKey: 'PAY', spaceKey: 'PAYDEMO' });
-    expect(site.issues).toHaveLength(3);
+    expect(site.issues).toHaveLength(4);
     expect(site.pages).toHaveLength(ALL);
     expect(r).toMatchObject({ pagesCreated: 0, pagesExisting: ALL, wontDo: true });
   });

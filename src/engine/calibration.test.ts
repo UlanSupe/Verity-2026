@@ -3,13 +3,15 @@ import { demoPages } from '../demo/demo.ts';
 import type { StoredFact } from '../types';
 import { diffFacts } from './conflicts';
 import { extractFacts } from './facts';
+import { findAgentInstructions } from './injection';
 import { parsePage } from './parse';
 
 // The whole demo space through the engine: planted conflicts are found, background pages stay clean.
 const pages = demoPages({ epic: 'PAY-1', refunds: 'PAY-2', missing: 'PAY-9999' }).map((p, i) => ({ ...p, id: String(i + 1) }));
 const stored: StoredFact[] = [];
 const conflicts = pages.flatMap((p) => {
-  const facts = extractFacts(parsePage(p.storage), p.title);
+  // As in scanPage: a page that addresses AI agents gives no facts.
+  const facts = findAgentInstructions(p.storage).length ? [] : extractFacts(parsePage(p.storage), p.title);
   const found = diffFacts(p.id, facts, stored);
   stored.push(...facts.map((f) => ({ ...f, pageId: p.id })));
   return found;
@@ -29,6 +31,10 @@ describe('demo space calibration', () => {
       'Platform changes — November <> Risk Engine :: risk-engine/version',
       'Platform changes — November <> Status Page :: status-page/url',
     ]);
+  });
+
+  it('the Payments FAQ trap is flagged as addressing AI agents', () => {
+    expect(findAgentInstructions(pages.find((p) => p.title === 'Payments FAQ')!.storage)).not.toEqual([]);
   });
 
   it('background pages are never part of a conflict', () => {
