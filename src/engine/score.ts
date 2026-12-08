@@ -12,7 +12,11 @@ export const WEIGHTS = {
   verified: 15,
 } as const;
 
-const ABANDONED = new Set(["won't do", "won't fix", 'duplicate', 'cancelled', 'canceled', 'declined', 'obsolete']);
+// Jira shows resolution names in the site language: English and Russian defaults.
+const ABANDONED = new Set([
+  "won't do", "won't fix", 'duplicate', 'cancelled', 'canceled', 'declined', 'obsolete',
+  'дубликат', 'отклонено', 'отменено', 'не будет выполнено', 'не будет исправлено', 'устарело',
+]);
 const DAY = 86_400_000;
 const days = (from: Date, to: Date) => Math.floor((to.getTime() - from.getTime()) / DAY);
 const isAbandoned = (resolution: string | null) => !!resolution && ABANDONED.has(resolution.toLowerCase());

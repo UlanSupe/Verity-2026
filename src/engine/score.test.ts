@@ -65,6 +65,12 @@ describe('trust score', () => {
     expect(scoreFrom(sig)).toEqual({ score: 90, status: 'trusted' });
   });
 
+  it('localized Jira resolutions (Russian site) count as abandoned; "Готово" (Done) does not', () => {
+    const issue = (resolution: string) => ev({ linkedIssues: [{ key: 'PAY-1', exists: true, resolution, updated: daysAgo(3) }] });
+    for (const r of ['Дубликат', 'Отклонено', 'Отменено', 'Не будет выполнено']) expect(kinds(issue(r))).toContain('linked-work-abandoned');
+    expect(kinds(issue('Готово'))).not.toContain('linked-work-abandoned');
+  });
+
   it('unknown owner status (null) skips owner-gone', () => {
     expect(kinds(ev({ ownerActive: null }))).not.toContain('owner-gone');
   });

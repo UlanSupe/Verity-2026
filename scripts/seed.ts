@@ -1,9 +1,9 @@
 // Demo data for Verity: a Jira project and a Confluence space with planted drift. Dev utility, not part of the app.
 import { demoPages } from './demoPages.ts';
 // Run: node --env-file=.env scripts/seed.ts   (Node >= 22.18 runs TypeScript directly)
-// .env: ATLASSIAN_SITE=https://your-site.atlassian.net  ATLASSIAN_EMAIL=you@example.com  ATLASSIAN_API_TOKEN=...
+// .env: ATLASSIAN_SITE=your-site.atlassian.net (https:// optional)  ATLASSIAN_EMAIL=you@example.com  ATLASSIAN_API_TOKEN=...
 
-const SITE = process.env.ATLASSIAN_SITE?.replace(/\/$/, '');
+const SITE = process.env.ATLASSIAN_SITE?.trim().replace(/\/$/, '').replace(/^(?!https?:\/\/)/, 'https://');
 const EMAIL = process.env.ATLASSIAN_EMAIL;
 const TOKEN = process.env.ATLASSIAN_API_TOKEN;
 if (!SITE || !EMAIL || !TOKEN) throw new Error('Set ATLASSIAN_SITE, ATLASSIAN_EMAIL and ATLASSIAN_API_TOKEN in .env');
