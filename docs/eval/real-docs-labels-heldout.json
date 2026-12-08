@@ -1,0 +1,58 @@
+{
+ "61337854|61321511|signing|owner|Release Manager|Anthony Baker": {
+  "label": "false",
+  "why": "release-specific sibling pages (release plans, test plans, surveys): each page describes its own release"
+ },
+ "62694276|61321511|signing|owner|Release Manager|Anthony Baker": {
+  "label": "false",
+  "why": "release-specific sibling pages (release plans, test plans, surveys): each page describes its own release"
+ },
+ "47383011|55152364|12.04|no. responses|19|2": {
+  "label": "false",
+  "why": "release-specific sibling pages (release plans, test plans, surveys): each page describes its own release"
+ },
+ "373886855|406620808|beta|high|10|0": {
+  "label": "false",
+  "why": "release-specific sibling pages (release plans, test plans, surveys): each page describes its own release"
+ },
+ "65868249|55152121|admin_server_host|example|kadmin.example.com:88|kadmin.example.com": {
+  "label": "unclear",
+  "why": "two editions of the Kerberization page give different example hosts; an example, not a setting"
+ },
+ "47383011|55152364|trunk|no. responses|21|7": {
+  "label": "false",
+  "why": "release-specific sibling pages (release plans, test plans, surveys): each page describes its own release"
+ },
+ "325421588|373886855|beta|total|129|24": {
+  "label": "false",
+  "why": "release-specific sibling pages (release plans, test plans, surveys): each page describes its own release"
+ },
+ "61337854|61321511|voting|owner|RM/ Mentor?|Release Manager": {
+  "label": "false",
+  "why": "release-specific sibling pages (release plans, test plans, surveys): each page describes its own release"
+ },
+ "47383011|55152364|13.07|no. responses|26|2": {
+  "label": "false",
+  "why": "release-specific sibling pages (release plans, test plans, surveys): each page describes its own release"
+ },
+ "65868249|55152121|admin_server_host|example|kadmin.example.com|kadmin.example.com:88": {
+  "label": "unclear",
+  "why": "two editions of the Kerberization page give different example hosts; an example, not a setting"
+ },
+ "373886855|406620808|beta|medium|14|5": {
+  "label": "false",
+  "why": "release-specific sibling pages (release plans, test plans, surveys): each page describes its own release"
+ },
+ "62696360|61321511|voting|owner|RM/ Mentor?|Release Manager": {
+  "label": "false",
+  "why": "release-specific sibling pages (release plans, test plans, surveys): each page describes its own release"
+ },
+ "62696360|61321511|signing|owner|Release Manager|Anthony Baker": {
+  "label": "false",
+  "why": "release-specific sibling pages (release plans, test plans, surveys): each page describes its own release"
+ },
+ "62694276|61321511|voting|owner|RM/ Mentor?|Release Manager": {
+  "label": "false",
+  "why": "release-specific sibling pages (release plans, test plans, surveys): each page describes its own release"
+ }
+}

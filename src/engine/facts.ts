@@ -89,5 +89,10 @@ export function extractFacts(parsed: ParsedPage, title: string): Fact[] {
     if (worth(l.label, l.value)) add(subjectOf(l.heading), l.label, l.value, `${l.label}: ${l.value}`);
   }
   for (const e of parsed.envVars) add(subjectOf(e.heading), e.name, e.value, `${e.name}=${e.value}`);
+  // A page about one release or date ("Airflow 3.1 Test Plan", "September 2014 survey") describes that release only;
+  // its siblings for other releases are not wrong. An edition marker ("Runbook v2") is not a release.
+  // ponytail: such pages never conflict with anything; a dated page that restates a live setting is missed.
+  if (title.split(/\s+/).some((t) => /\d/.test(t) && !/^v\d+$/i.test(t)))
+    return facts.map((f) => (f.subject === titleSubject ? f : { ...f, subject: `${titleSubject} / ${f.subject}` }));
   return facts;
 }

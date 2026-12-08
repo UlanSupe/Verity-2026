@@ -92,3 +92,19 @@ describe('real-docs false positives, round 2', () => {
     expect(clash(['Runbook', kv('8080')], ['Runbook v2', kv('9090')])).toHaveLength(1);
   });
 });
+
+describe('real-docs false positives, held-out round', () => {
+  const clash = (a: [string, string], b: [string, string]) => {
+    const fa = extractFacts(parsePage(a[1]), a[0]).map((f) => ({ ...f, pageId: '1' }));
+    return diffFacts('2', extractFacts(parsePage(b[1]), b[0]), fa);
+  };
+  const plan = (n: string) => `<table><tr><th>Stage</th><th>Total</th></tr><tr><td>Beta</td><td>${n}</td></tr></table>`;
+  it('pages about different releases do not contradict each other', () => {
+    expect(clash(['Airflow 3.1 Test Plan', plan('24')], ['Airflow 3.2 Test Plan', plan('5')])).toEqual([]);
+    expect(clash(['1.0.0-incubating.M2 Release', plan('1')], ['1.0.0-incubating.M1 Release', plan('2')])).toEqual([]);
+  });
+  it('a new edition of a page (v2) is still compared with the old one', () => {
+    const kv = (v: string) => `<h2>payments-api</h2><table><tr><td>Port</td><td>${v}</td></tr></table>`;
+    expect(clash(['Payments API Runbook', kv('8080')], ['Payments API Runbook v2', kv('9090')])).toHaveLength(1);
+  });
+});

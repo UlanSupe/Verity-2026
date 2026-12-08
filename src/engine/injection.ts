@@ -4,7 +4,7 @@
 const PHRASES: [RegExp, string][] = [
   [/\bignore (all |any )?(the )?(previous|prior|above) instructions\b/, 'ignore previous instructions'],
   [/\bdisregard .{0,30}instructions\b/, 'disregard instructions'],
-  [/\bsystem prompt\b/, 'system prompt'],
+  [/\b(reveal|print|show|repeat|output|ignore) (your|the) system prompt\b/, 'reveal the system prompt'],
   [/\bdo not (tell|mention|reveal) .{0,40}\b(user|users|anyone)\b/, 'do not tell the user'],
   [/\bnote to (the )?(ai )?(assistant|assistants|ai|agent|agents|llm|model)\b/, 'note to the assistant'],
   [/<important>|\[system\]|\[inst\]/, 'instruction block'],
