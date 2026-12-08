@@ -1,0 +1,145 @@
+{
+  "date": "2026-12-08",
+  "source": "https://cwiki.apache.org/confluence",
+  "spaces": {
+    "KAFKA": {
+      "pages": 500,
+      "pagesWithFacts": 141,
+      "facts": 892,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    },
+    "FLINK": {
+      "pages": 500,
+      "pagesWithFacts": 358,
+      "facts": 994,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    },
+    "HADOOP2": {
+      "pages": 413,
+      "pagesWithFacts": 29,
+      "facts": 54,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    },
+    "SOLR": {
+      "pages": 500,
+      "pagesWithFacts": 27,
+      "facts": 41,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    },
+    "CAMEL": {
+      "pages": 500,
+      "pagesWithFacts": 87,
+      "facts": 1092,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    },
+    "IGNITE": {
+      "pages": 298,
+      "pagesWithFacts": 77,
+      "facts": 539,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    },
+    "AMBARI": {
+      "pages": 258,
+      "pagesWithFacts": 59,
+      "facts": 424,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    },
+    "GEODE": {
+      "pages": 322,
+      "pagesWithFacts": 29,
+      "facts": 160,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    },
+    "CXF": {
+      "pages": 303,
+      "pagesWithFacts": 217,
+      "facts": 861,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    },
+    "OFBIZ": {
+      "pages": 500,
+      "pagesWithFacts": 48,
+      "facts": 711,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    },
+    "TOMCAT": {
+      "pages": 311,
+      "pagesWithFacts": 53,
+      "facts": 228,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    },
+    "AIRFLOW": {
+      "pages": 410,
+      "pagesWithFacts": 135,
+      "facts": 771,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    },
+    "CLOUDSTACK": {
+      "pages": 500,
+      "pagesWithFacts": 75,
+      "facts": 365,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 1
+    },
+    "SLING": {
+      "pages": 204,
+      "pagesWithFacts": 18,
+      "facts": 182,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    },
+    "WICKET": {
+      "pages": 414,
+      "pagesWithFacts": 21,
+      "facts": 118,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    }
+  },
+  "totals": {
+    "pages": 5933,
+    "pagesWithFacts": 1374,
+    "facts": 7432,
+    "conflicts": 0,
+    "penalizedPages": 0,
+    "agentFlagged": 1
+  },
+  "agentFlagged": [
+    {
+      "id": "30746260",
+      "title": "CloudStack Collaboration Conference 2012",
+      "url": "https://cwiki.apache.org/confluence/spaces/CLOUDSTACK/pages/30746260/CloudStack+Collaboration+Conference+2012",
+      "findings": [
+        "invisible characters (43)"
+      ]
+    }
+  ],
+  "sample": []
+}

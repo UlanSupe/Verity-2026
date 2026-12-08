@@ -1,0 +1,354 @@
+{
+  "date": "2026-12-08",
+  "source": "https://cwiki.apache.org/confluence",
+  "spaces": {
+    "AMBARI": {
+      "pages": 258,
+      "pagesWithFacts": 59,
+      "facts": 424,
+      "conflicts": 2,
+      "penalizedPages": 1,
+      "agentFlagged": 0
+    },
+    "GEODE": {
+      "pages": 322,
+      "pagesWithFacts": 29,
+      "facts": 160,
+      "conflicts": 6,
+      "penalizedPages": 3,
+      "agentFlagged": 0
+    },
+    "CXF": {
+      "pages": 303,
+      "pagesWithFacts": 217,
+      "facts": 861,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    },
+    "OFBIZ": {
+      "pages": 500,
+      "pagesWithFacts": 48,
+      "facts": 711,
+      "conflicts": 3,
+      "penalizedPages": 1,
+      "agentFlagged": 0
+    },
+    "TOMCAT": {
+      "pages": 311,
+      "pagesWithFacts": 53,
+      "facts": 228,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    },
+    "AIRFLOW": {
+      "pages": 410,
+      "pagesWithFacts": 135,
+      "facts": 771,
+      "conflicts": 3,
+      "penalizedPages": 2,
+      "agentFlagged": 1
+    }
+  },
+  "totals": {
+    "pages": 2104,
+    "pagesWithFacts": 541,
+    "facts": 3155,
+    "conflicts": 14,
+    "penalizedPages": 7,
+    "agentFlagged": 1
+  },
+  "agentFlagged": [
+    {
+      "id": "421956743",
+      "title": "AIP-101: Appendix - Reference Implementation",
+      "url": "https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/421956743/AIP-101+Appendix+-+Reference+Implementation",
+      "findings": [
+        "system prompt"
+      ]
+    }
+  ],
+  "sample": [
+    {
+      "id": "61337854|61321511|signing|owner|Release Manager|Anthony Baker",
+      "space": "GEODE",
+      "older": {
+        "id": "61337854",
+        "title": "1.0.0-incubating.M2 Release",
+        "url": "https://cwiki.apache.org/confluence/spaces/GEODE/pages/61337854/1.0.0-incubating.M2+Release",
+        "value": "Release Manager",
+        "excerpt": "Signing | Code signing for artifacts | Release Manager |  |  | "
+      },
+      "newer": {
+        "id": "61321511",
+        "title": "1.0.0-incubating.M1 Release",
+        "url": "https://cwiki.apache.org/confluence/spaces/GEODE/pages/61321511/1.0.0-incubating.M1+Release",
+        "value": "Anthony Baker",
+        "excerpt": "Signing | Signing src artifactsASF JIRAkey,summary,type,created,updated,due,assignee,reporter,priority,status,resolution5aa69414-a9e9-3523-82ec-879b028fb15bGEODE-775 | Anthony Baker |  | Done | "
+      },
+      "subject": "signing",
+      "attribute": "owner"
+    },
+    {
+      "id": "62694276|61321511|signing|owner|Release Manager|Anthony Baker",
+      "space": "GEODE",
+      "older": {
+        "id": "62694276",
+        "title": "1.0.0-incubating.M3 Release",
+        "url": "https://cwiki.apache.org/confluence/spaces/GEODE/pages/62694276/1.0.0-incubating.M3+Release",
+        "value": "Release Manager",
+        "excerpt": "Signing | Code signing for artifacts | Release Manager |  |  | "
+      },
+      "newer": {
+        "id": "61321511",
+        "title": "1.0.0-incubating.M1 Release",
+        "url": "https://cwiki.apache.org/confluence/spaces/GEODE/pages/61321511/1.0.0-incubating.M1+Release",
+        "value": "Anthony Baker",
+        "excerpt": "Signing | Signing src artifactsASF JIRAkey,summary,type,created,updated,due,assignee,reporter,priority,status,resolution5aa69414-a9e9-3523-82ec-879b028fb15bGEODE-775 | Anthony Baker |  | Done | "
+      },
+      "subject": "signing",
+      "attribute": "owner"
+    },
+    {
+      "id": "47383011|55152364|12.04|no. responses|19|2",
+      "space": "OFBIZ",
+      "older": {
+        "id": "47383011",
+        "title": "September 2014: OFBiz Documentation Survey Results",
+        "url": "https://cwiki.apache.org/confluence/spaces/OFBIZ/pages/47383011/September+2014+OFBiz+Documentation+Survey+Results",
+        "value": "19",
+        "excerpt": "12.04 | 26% | 19"
+      },
+      "newer": {
+        "id": "55152364",
+        "title": "March 2015 - Community Day Survey",
+        "url": "https://cwiki.apache.org/confluence/spaces/OFBIZ/pages/55152364/March+2015+-+Community+Day+Survey",
+        "value": "2",
+        "excerpt": "12.04 | 13% | 2"
+      },
+      "subject": "12.04",
+      "attribute": "no. responses"
+    },
+    {
+      "id": "373886855|406620808|beta|high|10|0",
+      "space": "AIRFLOW",
+      "older": {
+        "id": "373886855",
+        "title": "Airflow 3.1 Test Plan",
+        "url": "https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/373886855/Airflow+3.1+Test+Plan",
+        "value": "10",
+        "excerpt": "Beta | 0 | 10 | 14 | 24"
+      },
+      "newer": {
+        "id": "406620808",
+        "title": "Airflow 3.2 Test Plan",
+        "url": "https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/406620808/Airflow+3.2+Test+Plan",
+        "value": "0",
+        "excerpt": "Beta | 0 | 0 | 5 | 5"
+      },
+      "subject": "beta",
+      "attribute": "high"
+    },
+    {
+      "id": "65868249|55152121|admin_server_host|example|kadmin.example.com:88|kadmin.example.com",
+      "space": "AMBARI",
+      "older": {
+        "id": "65868249",
+        "title": "Automated Kerberizaton - 2.4.0",
+        "url": "https://cwiki.apache.org/confluence/spaces/AMBARI/pages/65868249/Automated+Kerberizaton+-+2.4.0",
+        "value": "kadmin.example.com:88",
+        "excerpt": "Example: kadmin.example.com:88"
+      },
+      "newer": {
+        "id": "55152121",
+        "title": "Automated Kerberizaton",
+        "url": "https://cwiki.apache.org/confluence/spaces/AMBARI/pages/55152121/Automated+Kerberizaton",
+        "value": "kadmin.example.com",
+        "excerpt": "Example: kadmin.example.com"
+      },
+      "subject": "admin_server_host",
+      "attribute": "example"
+    },
+    {
+      "id": "47383011|55152364|trunk|no. responses|21|7",
+      "space": "OFBIZ",
+      "older": {
+        "id": "47383011",
+        "title": "September 2014: OFBiz Documentation Survey Results",
+        "url": "https://cwiki.apache.org/confluence/spaces/OFBIZ/pages/47383011/September+2014+OFBiz+Documentation+Survey+Results",
+        "value": "21",
+        "excerpt": "Trunk | 28% | 21"
+      },
+      "newer": {
+        "id": "55152364",
+        "title": "March 2015 - Community Day Survey",
+        "url": "https://cwiki.apache.org/confluence/spaces/OFBIZ/pages/55152364/March+2015+-+Community+Day+Survey",
+        "value": "7",
+        "excerpt": "Trunk | 44% | 7"
+      },
+      "subject": "trunk",
+      "attribute": "no. responses"
+    },
+    {
+      "id": "325421588|373886855|beta|total|129|24",
+      "space": "AIRFLOW",
+      "older": {
+        "id": "325421588",
+        "title": "Airflow 3.0 Test Plan",
+        "url": "https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/325421588/Airflow+3.0+Test+Plan",
+        "value": "129",
+        "excerpt": "Beta | 0 | 129 | 129"
+      },
+      "newer": {
+        "id": "373886855",
+        "title": "Airflow 3.1 Test Plan",
+        "url": "https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/373886855/Airflow+3.1+Test+Plan",
+        "value": "24",
+        "excerpt": "Beta | 0 | 10 | 14 | 24"
+      },
+      "subject": "beta",
+      "attribute": "total"
+    },
+    {
+      "id": "61337854|61321511|voting|owner|RM/ Mentor?|Release Manager",
+      "space": "GEODE",
+      "older": {
+        "id": "61337854",
+        "title": "1.0.0-incubating.M2 Release",
+        "url": "https://cwiki.apache.org/confluence/spaces/GEODE/pages/61337854/1.0.0-incubating.M2+Release",
+        "value": "RM/ Mentor?",
+        "excerpt": "Voting | PMC vote and publishing | RM/ Mentor? |  |  | Voting"
+      },
+      "newer": {
+        "id": "61321511",
+        "title": "1.0.0-incubating.M1 Release",
+        "url": "https://cwiki.apache.org/confluence/spaces/GEODE/pages/61321511/1.0.0-incubating.M1+Release",
+        "value": "Release Manager",
+        "excerpt": "Voting | PMC vote and publishing | Release Manager |  | Done | Voting"
+      },
+      "subject": "voting",
+      "attribute": "owner"
+    },
+    {
+      "id": "47383011|55152364|13.07|no. responses|26|2",
+      "space": "OFBIZ",
+      "older": {
+        "id": "47383011",
+        "title": "September 2014: OFBiz Documentation Survey Results",
+        "url": "https://cwiki.apache.org/confluence/spaces/OFBIZ/pages/47383011/September+2014+OFBiz+Documentation+Survey+Results",
+        "value": "26",
+        "excerpt": "13.07 | 35% | 26"
+      },
+      "newer": {
+        "id": "55152364",
+        "title": "March 2015 - Community Day Survey",
+        "url": "https://cwiki.apache.org/confluence/spaces/OFBIZ/pages/55152364/March+2015+-+Community+Day+Survey",
+        "value": "2",
+        "excerpt": "13.07 | 13% | 2"
+      },
+      "subject": "13.07",
+      "attribute": "no. responses"
+    },
+    {
+      "id": "65868249|55152121|admin_server_host|example|kadmin.example.com|kadmin.example.com:88",
+      "space": "AMBARI",
+      "older": {
+        "id": "65868249",
+        "title": "Automated Kerberizaton - 2.4.0",
+        "url": "https://cwiki.apache.org/confluence/spaces/AMBARI/pages/65868249/Automated+Kerberizaton+-+2.4.0",
+        "value": "kadmin.example.com",
+        "excerpt": "Example: kadmin.example.com"
+      },
+      "newer": {
+        "id": "55152121",
+        "title": "Automated Kerberizaton",
+        "url": "https://cwiki.apache.org/confluence/spaces/AMBARI/pages/55152121/Automated+Kerberizaton",
+        "value": "kadmin.example.com:88",
+        "excerpt": "Example: kadmin.example.com:88"
+      },
+      "subject": "admin_server_host",
+      "attribute": "example"
+    },
+    {
+      "id": "373886855|406620808|beta|medium|14|5",
+      "space": "AIRFLOW",
+      "older": {
+        "id": "373886855",
+        "title": "Airflow 3.1 Test Plan",
+        "url": "https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/373886855/Airflow+3.1+Test+Plan",
+        "value": "14",
+        "excerpt": "Beta | 0 | 10 | 14 | 24"
+      },
+      "newer": {
+        "id": "406620808",
+        "title": "Airflow 3.2 Test Plan",
+        "url": "https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/406620808/Airflow+3.2+Test+Plan",
+        "value": "5",
+        "excerpt": "Beta | 0 | 0 | 5 | 5"
+      },
+      "subject": "beta",
+      "attribute": "medium"
+    },
+    {
+      "id": "62696360|61321511|voting|owner|RM/ Mentor?|Release Manager",
+      "space": "GEODE",
+      "older": {
+        "id": "62696360",
+        "title": "1.0.0-incubating Release",
+        "url": "https://cwiki.apache.org/confluence/spaces/GEODE/pages/62696360/1.0.0-incubating+Release",
+        "value": "RM/ Mentor?",
+        "excerpt": "Voting | PMC vote and publishing | RM/ Mentor? |  |  | Voting"
+      },
+      "newer": {
+        "id": "61321511",
+        "title": "1.0.0-incubating.M1 Release",
+        "url": "https://cwiki.apache.org/confluence/spaces/GEODE/pages/61321511/1.0.0-incubating.M1+Release",
+        "value": "Release Manager",
+        "excerpt": "Voting | PMC vote and publishing | Release Manager |  | Done | Voting"
+      },
+      "subject": "voting",
+      "attribute": "owner"
+    },
+    {
+      "id": "62696360|61321511|signing|owner|Release Manager|Anthony Baker",
+      "space": "GEODE",
+      "older": {
+        "id": "62696360",
+        "title": "1.0.0-incubating Release",
+        "url": "https://cwiki.apache.org/confluence/spaces/GEODE/pages/62696360/1.0.0-incubating+Release",
+        "value": "Release Manager",
+        "excerpt": "Signing | Code signing for artifacts | Release Manager |  |  | "
+      },
+      "newer": {
+        "id": "61321511",
+        "title": "1.0.0-incubating.M1 Release",
+        "url": "https://cwiki.apache.org/confluence/spaces/GEODE/pages/61321511/1.0.0-incubating.M1+Release",
+        "value": "Anthony Baker",
+        "excerpt": "Signing | Signing src artifactsASF JIRAkey,summary,type,created,updated,due,assignee,reporter,priority,status,resolution5aa69414-a9e9-3523-82ec-879b028fb15bGEODE-775 | Anthony Baker |  | Done | "
+      },
+      "subject": "signing",
+      "attribute": "owner"
+    },
+    {
+      "id": "62694276|61321511|voting|owner|RM/ Mentor?|Release Manager",
+      "space": "GEODE",
+      "older": {
+        "id": "62694276",
+        "title": "1.0.0-incubating.M3 Release",
+        "url": "https://cwiki.apache.org/confluence/spaces/GEODE/pages/62694276/1.0.0-incubating.M3+Release",
+        "value": "RM/ Mentor?",
+        "excerpt": "Voting | PMC vote and publishing | RM/ Mentor? |  |  | Voting"
+      },
+      "newer": {
+        "id": "61321511",
+        "title": "1.0.0-incubating.M1 Release",
+        "url": "https://cwiki.apache.org/confluence/spaces/GEODE/pages/61321511/1.0.0-incubating.M1+Release",
+        "value": "Release Manager",
+        "excerpt": "Voting | PMC vote and publishing | Release Manager |  | Done | Voting"
+      },
+      "subject": "voting",
+      "attribute": "owner"
+    }
+  ]
+}
