@@ -68,7 +68,11 @@ export function computeSignals(e: PageEvidence, now: Date, s: Settings): Signal[
   }
 
   const verifiedDaysAgo = e.verifiedAt ? days(e.verifiedAt, now) : null;
-  out.push(verifiedDaysAgo !== null && verifiedDaysAgo < s.verificationDays
+  // A verification covers the version that was read; any later edit ends it.
+  const editedSince = e.version != null && e.verifiedVersion != null && e.version > e.verifiedVersion;
+  out.push(verifiedDaysAgo !== null && verifiedDaysAgo < s.verificationDays && editedSince
+    ? signal('stale-verification', WEIGHTS.staleVerification, [`Verified version ${e.verifiedVersion} by a person; edited since (now version ${e.version})`], [])
+    : verifiedDaysAgo !== null && verifiedDaysAgo < s.verificationDays
     ? signal('stale-verification', WEIGHTS.verified, [`Verified by a person ${verifiedDaysAgo} days ago`], [])
     : signal('stale-verification', WEIGHTS.staleVerification,
       [verifiedDaysAgo === null ? 'Never verified by a person' : `Last verified ${verifiedDaysAgo} days ago`], []));

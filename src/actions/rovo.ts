@@ -20,6 +20,7 @@ export function accountIdOf(_payload: unknown, context: InvocationContext): stri
 }
 
 export const serviceDeps = (cloudId: string): ServiceDeps => ({
+  getPage: confluence.getPage,
   canEdit: confluence.canEdit, visiblePageIds: confluence.visiblePageIds, isAdmin: confluence.isConfluenceAdmin,
   canCreateIssues: jira.canCreateIssues, isUserActive: jira.isUserActive, isAssignable: jira.isAssignable, createIssue: jira.createIssue,
   enqueue: (ids) => enqueuePages(ids, cloudId), db,

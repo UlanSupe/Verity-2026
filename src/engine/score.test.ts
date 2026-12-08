@@ -7,7 +7,7 @@ const daysAgo = (d: number) => new Date(NOW.getTime() - d * 86_400_000);
 const S: Settings = { spaces: 'all', projectBySpace: {}, verificationDays: 90, driftDays: 14 };
 const ev = (o: Partial<PageEvidence> = {}): PageEvidence => ({
   pageId: '1', lastModified: daysAgo(5), ownerActive: true, linkedIssues: [], conflicts: [],
-  supersededBy: null, verifiedAt: daysAgo(10), source: 'text', agentInstructions: [], ...o,
+  supersededBy: null, verifiedAt: daysAgo(10), source: 'text', agentInstructions: [], version: 5, verifiedVersion: 5, ...o,
 });
 const conflict = (o: Partial<PageEvidence['conflicts'][number]> = {}) => ({
   otherPageId: '2', otherLastModified: daysAgo(1), subject: 'payments-api', attribute: 'port',
@@ -85,5 +85,19 @@ describe('text addressed to AI agents', () => {
   it('is risk even when the score is higher (a verification does not cancel it)', () => {
     const sig = computeSignals(ev({ agentInstructions: ['you are now'] }), NOW, S);
     expect(scoreFrom(sig)).toEqual({ score: 65, status: 'risk' });
+  });
+});
+
+describe('verification bound to a version', () => {
+  it('an edit after the verification ends it', () => {
+    expect(computeSignals(ev({ version: 7, verifiedVersion: 5 }), NOW, S)).toContainEqual(expect.objectContaining({
+      kind: 'stale-verification', weight: -10, message: 'Verified version 5 by a person; edited since (now version 7)',
+    }));
+  });
+  it('the verified version itself keeps the bonus', () => {
+    expect(weightOf(ev({ version: 5, verifiedVersion: 5 }), 'stale-verification')).toBe(15);
+  });
+  it('null verifiedVersion is adopted, not treated as edited', () => {
+    expect(weightOf(ev({ version: 9, verifiedVersion: null }), 'stale-verification')).toBe(15);
   });
 });

@@ -19,6 +19,7 @@ export type ServiceDeps = {
   isAssignable: typeof jira.isAssignable;
   createIssue: typeof jira.createIssue;
   enqueue: (ids: string[]) => Promise<void>;
+  getPage: typeof confluence.getPage;
   db: Pick<typeof db, 'getPages' | 'setVerified' | 'setSupersededBy' | 'getConflict' | 'setConflictState' | 'getSignals' | 'getSettings'
     | 'saveSettings' | 'projectCounts'>;
 };
@@ -32,7 +33,10 @@ async function editablePage(pageId: string, accountId: string, deps: ServiceDeps
 
 export async function verifyPage(pageId: string, accountId: string, deps: ServiceDeps): Promise<void> {
   await editablePage(pageId, accountId, deps);
-  await deps.db.setVerified(pageId, accountId, new Date());
+  // The person verified what they see now: the live version, not the last scanned one.
+  const page = await deps.getPage(pageId);
+  if (!page) throw new NotFound(`Page ${pageId} not found`);
+  await deps.db.setVerified(pageId, accountId, new Date(), page.version);
   await deps.enqueue([pageId]);
 }
 

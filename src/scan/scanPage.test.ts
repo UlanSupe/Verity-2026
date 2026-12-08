@@ -10,7 +10,7 @@ type ScanDeps = import('./scanPage').ScanDeps;
 const NOW = new Date('2026-12-06T00:00:00Z');
 const daysAgo = (d: number) => new Date(NOW.getTime() - d * 86_400_000);
 const page = (id: string, title: string, storage: string, age: number) =>
-  ({ pageId: id, spaceKey: 'PAY', title, url: `/p/${id}`, storage, lastModified: daysAgo(age), ownerId: 'owner', authorId: 'owner' });
+  ({ pageId: id, spaceKey: 'PAY', title, url: `/p/${id}`, storage, lastModified: daysAgo(age), ownerId: 'owner', authorId: 'owner', version: 3, lastEditorId: 'editor' });
 
 function fakeDeps(o: {
   pages: Record<string, ReturnType<typeof page>>;
@@ -25,6 +25,7 @@ function fakeDeps(o: {
   const links = new Map<string, string[]>();
   const enqueued: string[] = [];
   const published: { issueKey: string; pageId: string; entry: unknown }[] = [];
+  const adopted: [string, number][] = [];
   const deps: ScanDeps = {
     publishDocs: async (issueKey, pageId, entry) => { published.push({ issueKey, pageId, entry }); },
     getPage: async (id) => o.pages[id],
@@ -37,7 +38,7 @@ function fakeDeps(o: {
       getPages: async (ids) => ids.flatMap((id) => (rows.has(id) ? [rows.get(id)!] : [])),
       upsertPageMeta: async (m) => {
         const r = rows.get(m.pageId);
-        rows.set(m.pageId, { trustScore: null, status: null, verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: null, ...r, ...m });
+        rows.set(m.pageId, { trustScore: null, status: null, verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: null, verifiedVersion: null, ...r, ...m });
       },
       setPageScore: async (id, trustScore, status, scannedAt) => { rows.set(id, { ...rows.get(id)!, trustScore, status, scannedAt }); },
       removePage: async (id) => {
@@ -61,9 +62,10 @@ function fakeDeps(o: {
       })),
       replaceLinks: async (id, keys) => { const prev = links.get(id) ?? []; links.set(id, keys); return prev; },
       replaceSignals: async (id, s) => { signals.set(id, s); },
+      adoptVerifiedVersion: async (id, v) => { adopted.push([id, v]); },
     },
   };
-  return { deps, rows, conflicts, signals, links, enqueued, published };
+  return { deps, rows, conflicts, signals, links, enqueued, published, adopted };
 }
 
 const oldRunbook = page('1', 'Payments API Runbook', '<h2>payments-api</h2><table><tr><td>Port</td><td>8080</td></tr></table><p>Epic PAY-120</p>', 200);
@@ -179,5 +181,17 @@ describe('scanPage: text addressed to AI agents', () => {
     expect(f.conflicts.size).toBe(0);
     expect(row!.status).toBe('risk');
     expect(f.signals.get('3')!.map((s) => s.kind)).toContain('agent-instructions');
+  });
+});
+
+describe('scanPage: versions', () => {
+  it('stores version and last editor, and adopts the current version for a verification made before versions existed', async () => {
+    const f = fakeDeps({ pages: { '2': newRunbook } });
+    await scanPage('2', f.deps, NOW);
+    expect(f.rows.get('2')).toMatchObject({ version: 3, lastEditorId: 'editor' });
+    expect(f.adopted).toEqual([]);
+    f.rows.set('2', { ...f.rows.get('2')!, verifiedAt: daysAgo(1), verifiedVersion: null });
+    await scanPage('2', f.deps, NOW);
+    expect(f.adopted).toEqual([['2', 3]]);
   });
 });

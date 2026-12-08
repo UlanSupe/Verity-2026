@@ -42,6 +42,9 @@ export type PageEvidence = {
   }[];
   supersededBy: { pageId: string } | null;
   verifiedAt: Date | null;
+  /** Confluence version number now, and the one a person verified (null: verified before versions were stored). */
+  version: number | null;
+  verifiedVersion: number | null;
   source: 'twg' | 'text';
   /** What in the page addresses an AI agent (findAgentInstructions); empty when nothing does. */
   agentInstructions: string[];

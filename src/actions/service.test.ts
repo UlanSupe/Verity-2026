@@ -8,12 +8,13 @@ type PageRow = import('../data/db').PageRow;
 
 const page = (id: string, o: Partial<PageRow> = {}): PageRow => ({
   pageId: id, spaceKey: 'PAY', title: `Page ${id}`, url: `https://x/p/${id}`, lastModified: new Date(0), ownerId: 'owner',
-  trustScore: 38, status: 'risk', verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: null, ...o,
+  trustScore: 38, status: 'risk', verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: null,
+  version: 7, verifiedVersion: null, lastEditorId: 'editor', ...o,
 });
 
 function deps(o: {
   editors?: Record<string, string[]>; active?: boolean; assignable?: boolean; projects?: Record<string, number>; mapping?: Record<string, string>;
-  visible?: string[]; canCreate?: boolean; admin?: boolean;
+  visible?: string[]; canCreate?: boolean; admin?: boolean; gone?: boolean;
 } = {}) {
   const created: Parameters<ServiceDeps['createIssue']>[0][] = [];
   const pages = new Map([['1', page('1')], ['2', page('2')]]);
@@ -29,9 +30,10 @@ function deps(o: {
     isAssignable: async () => o.assignable ?? true,
     createIssue: async (input) => { created.push(input); return { key: 'PAY-500', url: 'https://x/browse/PAY-500' }; },
     enqueue: async (ids) => { enqueued.push(...ids); },
+    getPage: async (id) => (o.gone ? null : { pageId: id, spaceKey: 'PAY', title: `Page ${id}`, url: '', storage: '', lastModified: new Date(0), ownerId: 'owner', authorId: 'owner', version: 7, lastEditorId: 'editor' }),
     db: {
       getPages: async (ids) => ids.flatMap((id) => (pages.has(id) ? [pages.get(id)!] : [])),
-      setVerified: async (id, verifiedBy, verifiedAt) => { pages.set(id, { ...pages.get(id)!, verifiedBy, verifiedAt }); },
+      setVerified: async (id, verifiedBy, verifiedAt, verifiedVersion) => { pages.set(id, { ...pages.get(id)!, verifiedBy, verifiedAt, verifiedVersion }); },
       setSupersededBy: async (id, supersededBy) => { pages.set(id, { ...pages.get(id)!, supersededBy }); },
       saveSettings: async (s) => { saved.push(s); },
       getConflict: async (id) => (id === 7 ? {
@@ -64,7 +66,12 @@ describe('service', () => {
     await verifyPage('1', 'editor', t.d);
     expect(t.pages.get('1')!.verifiedBy).toBe('editor');
     expect(t.pages.get('1')!.verifiedAt).toBeInstanceOf(Date);
+    expect(t.pages.get('1')!.verifiedVersion).toBe(7);
     expect(t.enqueued).toEqual(['1']);
+  });
+
+  it('verifyPage on a page that is gone is not found', async () => {
+    await expect(verifyPage('1', 'editor', deps({ editors: { '1': ['editor'] }, gone: true }).d)).rejects.toThrow('not found');
   });
 
   it('createFixTask assigns owner only if active and assignable, else unassigned with a triage note', async () => {

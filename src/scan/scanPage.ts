@@ -17,7 +17,7 @@ export type ScanDeps = {
   publishDocs: typeof jira.publishDocs;
   enqueue: (ids: string[]) => Promise<void>;
   db: Pick<typeof db, 'getSettings' | 'getPages' | 'upsertPageMeta' | 'setPageScore' | 'removePage' | 'replaceFacts' | 'factsMatching'
-    | 'syncConflicts' | 'conflictsForPage' | 'replaceLinks' | 'replaceSignals' | 'twgLinksFor'>;
+    | 'syncConflicts' | 'conflictsForPage' | 'replaceLinks' | 'replaceSignals' | 'twgLinksFor' | 'adoptVerifiedVersion'>;
 };
 
 /** Signals whose evidence comes from page↔issue links: the UI says where the link was found. */
@@ -34,9 +34,11 @@ export async function scanPage(pageId: string, deps: ScanDeps, now = new Date())
     return null;
   }
   // The row must exist before conflicts are read back: they are joined with page titles.
-  const { spaceKey, title, url, lastModified, ownerId } = page;
-  await deps.db.upsertPageMeta({ pageId, spaceKey, title, url, lastModified, ownerId });
+  const { spaceKey, title, url, lastModified, ownerId, version, lastEditorId } = page;
+  await deps.db.upsertPageMeta({ pageId, spaceKey, title, url, lastModified, ownerId, version, lastEditorId });
   const [stored] = await deps.db.getPages([pageId]);
+  const legacyVerification = !!stored?.verifiedAt && stored.verifiedVersion == null && version != null;
+  if (legacyVerification) await deps.db.adoptVerifiedVersion(pageId, version!);
 
   // Facts and conflicts.
   const parsed = parsePage(page.storage);
@@ -76,6 +78,8 @@ export async function scanPage(pageId: string, deps: ScanDeps, now = new Date())
     }),
     supersededBy: stored?.supersededBy ? { pageId: stored.supersededBy } : null,
     verifiedAt: stored?.verifiedAt ?? null,
+    version,
+    verifiedVersion: legacyVerification ? version : stored?.verifiedVersion ?? null,
     source: twgKeys.length ? 'twg' : 'text',
     agentInstructions,
   };

@@ -8,7 +8,7 @@ type PageRow = import('../data/db').PageRow;
 
 const row = (id: string, o: Partial<PageRow> = {}): PageRow => ({
   pageId: id, spaceKey: 'PAY', title: `Page ${id}`, url: `/p/${id}`, lastModified: new Date(0), ownerId: null,
-  trustScore: 40, status: 'risk', verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: new Date(0), ...o,
+  trustScore: 40, status: 'risk', verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: new Date(0), version: null, verifiedVersion: null, lastEditorId: null, ...o,
 });
 
 function deps(o: { visible: string[]; graph?: string[] | null; stored?: string[]; scannedAt?: Date }) {

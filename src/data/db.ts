@@ -6,8 +6,9 @@ export type PageRow = {
   pageId: string; spaceKey: string; title: string; url: string; lastModified: Date; ownerId: string | null;
   trustScore: number | null; status: TrustStatus | null; verifiedBy: string | null; verifiedAt: Date | null;
   supersededBy: string | null; scannedAt: Date | null;
+  version: number | null; verifiedVersion: number | null; lastEditorId: string | null;
 };
-export type PageMeta = Pick<PageRow, 'pageId' | 'spaceKey' | 'title' | 'url' | 'lastModified' | 'ownerId'>;
+export type PageMeta = Pick<PageRow, 'pageId' | 'spaceKey' | 'title' | 'url' | 'lastModified' | 'ownerId' | 'version' | 'lastEditorId'>;
 export type ConflictRow = {
   id: number; pageA: string; pageB: string; titleA: string; titleB: string; lastModifiedA: Date; lastModifiedB: Date;
   subject: string; attribute: string; valueA: string; valueB: string; state: ConflictState;
@@ -64,31 +65,40 @@ export async function migrate(): Promise<void> {
     .enqueue('v006_kv', `CREATE TABLE IF NOT EXISTS kv (k VARCHAR(64) PRIMARY KEY, v TEXT NOT NULL)`)
     .enqueue('v007_twg_links', `CREATE TABLE IF NOT EXISTS twg_links (
       page_id VARCHAR(64) NOT NULL, issue_key VARCHAR(32) NOT NULL, INDEX idx_twg_page (page_id))`)
+    .enqueue('v008_versions', `ALTER TABLE pages ADD COLUMN version INT NULL, ADD COLUMN verified_version INT NULL,
+      ADD COLUMN last_editor_id VARCHAR(128) NULL`)
     .run();
 }
 
 // ---------- pages ----------
 const PAGE_COLS = `page_id AS pageId, space_key AS spaceKey, title, url, last_modified AS lastModified, owner_id AS ownerId,
-  trust_score AS trustScore, status, verified_by AS verifiedBy, verified_at AS verifiedAt, superseded_by AS supersededBy, scanned_at AS scannedAt`;
+  trust_score AS trustScore, status, verified_by AS verifiedBy, verified_at AS verifiedAt, superseded_by AS supersededBy, scanned_at AS scannedAt,
+  version, verified_version AS verifiedVersion, last_editor_id AS lastEditorId`;
 const toPage = (r: Record<string, unknown>): PageRow => ({
   ...(r as unknown as PageRow),
   pageId: String(r.pageId),
   trustScore: r.trustScore == null ? null : Number(r.trustScore),
   lastModified: toDate(r.lastModified)!, verifiedAt: toDate(r.verifiedAt), scannedAt: toDate(r.scannedAt),
+  version: r.version == null ? null : Number(r.version), verifiedVersion: r.verifiedVersion == null ? null : Number(r.verifiedVersion),
+  lastEditorId: (r.lastEditorId as string | null) ?? null,
 });
 
 // Each writer owns its columns, so a scan never overwrites a verification or a superseded mark made meanwhile.
 export async function upsertPageMeta(p: PageMeta): Promise<void> {
-  await q(`INSERT INTO pages (page_id, space_key, title, url, last_modified, owner_id) VALUES (?,?,?,?,?,?)
+  await q(`INSERT INTO pages (page_id, space_key, title, url, last_modified, owner_id, version, last_editor_id) VALUES (?,?,?,?,?,?,?,?)
     ON DUPLICATE KEY UPDATE space_key=VALUES(space_key), title=VALUES(title), url=VALUES(url),
-    last_modified=VALUES(last_modified), owner_id=VALUES(owner_id)`,
-  p.pageId, p.spaceKey, cut(p.title, 512), cut(p.url, 1024), dt(p.lastModified), p.ownerId);
+    last_modified=VALUES(last_modified), owner_id=VALUES(owner_id), version=VALUES(version), last_editor_id=VALUES(last_editor_id)`,
+  p.pageId, p.spaceKey, cut(p.title, 512), cut(p.url, 1024), dt(p.lastModified), p.ownerId, p.version, p.lastEditorId);
 }
 export async function setPageScore(pageId: string, score: number, status: TrustStatus, scannedAt: Date): Promise<void> {
   await q(`UPDATE pages SET trust_score = ?, status = ?, scanned_at = ? WHERE page_id = ?`, score, status, dt(scannedAt), pageId);
 }
-export async function setVerified(pageId: string, by: string, at: Date): Promise<void> {
-  await q(`UPDATE pages SET verified_by = ?, verified_at = ? WHERE page_id = ?`, by, dt(at), pageId);
+export async function setVerified(pageId: string, by: string, at: Date, version: number | null): Promise<void> {
+  await q(`UPDATE pages SET verified_by = ?, verified_at = ?, verified_version = ? WHERE page_id = ?`, by, dt(at), version, pageId);
+}
+/** Verifications made before versions were stored count for the version Verity first sees (no mass invalidation). */
+export async function adoptVerifiedVersion(pageId: string, version: number): Promise<void> {
+  await q(`UPDATE pages SET verified_version = ? WHERE page_id = ? AND verified_version IS NULL AND verified_at IS NOT NULL`, version, pageId);
 }
 export async function setSupersededBy(pageId: string, by: string | null): Promise<void> {
   await q(`UPDATE pages SET superseded_by = ? WHERE page_id = ?`, by, pageId);

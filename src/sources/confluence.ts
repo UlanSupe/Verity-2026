@@ -3,6 +3,7 @@ import { asApp, asUser, assumeTrustedRoute, route } from '@forge/api';
 export type ConfluencePage = {
   pageId: string; spaceKey: string; title: string; url: string; storage: string;
   lastModified: Date; ownerId: string | null; authorId: string;
+  version: number | null; lastEditorId: string;
 };
 
 async function json(res: { ok: boolean; status: number; json: () => Promise<any>; text: () => Promise<string> }) {
@@ -34,6 +35,8 @@ export async function getPage(id: string): Promise<ConfluencePage | null> {
     lastModified: new Date(p.version?.createdAt ?? p.createdAt),
     ownerId: p.ownerId ?? null,
     authorId: p.version?.authorId ?? p.authorId,
+    version: p.version?.number ?? null,
+    lastEditorId: p.version?.authorId ?? p.authorId,
   };
 }
 
