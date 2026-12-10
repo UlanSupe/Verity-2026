@@ -140,6 +140,7 @@ export async function allPageIds(): Promise<string[]> {
 }
 
 // ---------- facts ----------
+// ponytail: @forge/sql has no transactions: a failed insert leaves fewer facts until the page's next scan rebuilds them.
 export async function replaceFacts(pageId: string, facts: Fact[]): Promise<void> {
   await q(`DELETE FROM facts WHERE page_id = ?`, pageId);
   for (let i = 0; i < facts.length; i += 100) {

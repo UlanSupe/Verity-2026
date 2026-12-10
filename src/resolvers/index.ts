@@ -14,7 +14,7 @@ import * as jira from '../sources/jira';
 import * as twg from '../sources/twg';
 import type { Settings } from '../types';
 
-type Ctx = { accountId?: string; cloudId?: string; installContext?: string; extension?: { content?: { id?: string | number } } };
+type Ctx = { accountId?: string; cloudId?: string; installContext?: string; extension?: { content?: { id?: string | number; type?: string }; space?: { key?: string } } };
 type Req = { payload: Record<string, any>; context: Ctx };
 
 const accountOf = (c: Ctx) => {
@@ -28,7 +28,8 @@ const resolver = new Resolver();
 resolver.define('getPageTrust', async (req: Req) => {
   await db.migrate();
   const cloudId = cloudIdOf(req.context);
-  return pageTrust(pageOf(req), accountOf(req.context), cloudId, readDeps(cloudId));
+  const ext = req.context.extension;
+  return pageTrust(pageOf(req), accountOf(req.context), cloudId, readDeps(cloudId), { spaceKey: ext?.space?.key, contentType: ext?.content?.type });
 });
 
 resolver.define('verify', async (req: Req) =>
@@ -79,7 +80,9 @@ resolver.define('getSpaceHealth', async (req: Req & { context: { extension?: { s
   };
 });
 
-resolver.define('getSettings', async () => {
+resolver.define('getSettings', async (req: Req & { context: { moduleKey?: string } }) => {
+  // The space list and mappings are admin data: only the admin settings page reads them.
+  if (req.context.moduleKey !== 'verity-settings') throw new Error('Settings can only be read from Verity settings');
   await db.migrate();
   return { settings: await db.getSettings(), spaces: await confluence.listSpaceKeys() };
 });

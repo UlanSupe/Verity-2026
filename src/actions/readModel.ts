@@ -11,14 +11,19 @@ export type ReadDeps = {
   canBrowse: typeof jira.canBrowse;
   getPageGraph: typeof twg.getPageGraph;
   enqueue: (ids: string[]) => Promise<void>;
-  db: Pick<typeof db, 'getPages' | 'conflictsForPage' | 'getSignals' | 'twgLinksFor' | 'replaceTwgLinks'>;
+  db: Pick<typeof db, 'getPages' | 'conflictsForPage' | 'getSignals' | 'twgLinksFor' | 'replaceTwgLinks' | 'getSettings'>;
 };
 
 const STALE_MS = 10 * 60_000;
 const sameKeys = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
 /** What the caller may know about one page's trust. A page they cannot open is "not found". */
-export async function pageTrust(pageId: string, accountId: string, cloudId: string, deps: ReadDeps) {
+const NOT_SCORED = { row: null, replacement: null, signals: [], conflicts: [], canEdit: false };
+
+export async function pageTrust(pageId: string, accountId: string, cloudId: string, deps: ReadDeps,
+  opts: { spaceKey?: string; contentType?: string } = {}) {
+  // Verity scores pages only; a blog post's byline says "not scanned" and nothing is queued.
+  if (opts.contentType && opts.contentType !== 'page') return NOT_SCORED;
   if (!pageId || !(await deps.visiblePageIds([pageId])).has(pageId)) throw new NotFound(`Page ${pageId} not found`);
 
   // Teamwork Graph needs a user, so its links are refreshed here, as the viewer; the queue scan reads them from storage.
@@ -31,8 +36,8 @@ export async function pageTrust(pageId: string, accountId: string, cloudId: stri
   // First visit before the sweep, new links to score, or a score old enough that linked issues may have changed
   // (Jira events reach the Jira installation, which cannot write this database).
   const stale = !row?.scannedAt || Date.now() - row.scannedAt.getTime() > STALE_MS;
-  if (!row || linksChanged || stale) await deps.enqueue([pageId]);
-  if (!row) return { row: null, replacement: null, signals: [], conflicts: [], canEdit: false };
+  if ((!row || linksChanged || stale) && await inScope(opts.spaceKey, deps)) await deps.enqueue([pageId]);
+  if (!row) return NOT_SCORED;
 
   const conflicts = await deps.db.conflictsForPage(pageId);
   const visible = await deps.visiblePageIds([...new Set([
@@ -48,3 +53,10 @@ export async function pageTrust(pageId: string, accountId: string, cloudId: stri
   };
 }
 
+
+/** Spaces the admin left out are not scanned on view either. An unknown space (agent calls) is let through. */
+async function inScope(spaceKey: string | undefined, deps: ReadDeps): Promise<boolean> {
+  if (!spaceKey) return true;
+  const { spaces } = await deps.db.getSettings();
+  return spaces === 'all' || spaces.includes(spaceKey);
+}

@@ -11,7 +11,7 @@ const row = (id: string, o: Partial<PageRow> = {}): PageRow => ({
   trustScore: 40, status: 'risk', verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: new Date(0), version: null, verifiedVersion: null, lastEditorId: null, fixTaskKey: null, ...o,
 });
 
-function deps(o: { visible: string[]; graph?: string[] | null; stored?: string[]; scannedAt?: Date; browsable?: string[]; signals?: import('../types').Signal[] }) {
+function deps(o: { visible: string[]; graph?: string[] | null; stored?: string[]; scannedAt?: Date; browsable?: string[]; signals?: import('../types').Signal[]; spaces?: string[] | 'all' }) {
   const pages = new Map([['1', row('1', { supersededBy: '2', scannedAt: o.scannedAt ?? new Date() })], ['2', row('2')]]);
   const enqueued: string[] = [];
   const twg: Record<string, string[]> = { '1': o.stored ?? [] };
@@ -25,6 +25,7 @@ function deps(o: { visible: string[]; graph?: string[] | null; stored?: string[]
       getPages: async (ids) => ids.flatMap((id) => (pages.has(id) ? [pages.get(id)!] : [])),
       conflictsForPage: async () => [],
       getSignals: async () => o.signals ?? [],
+      getSettings: async () => ({ spaces: o.spaces ?? 'all', projectBySpace: {}, verificationDays: 90, driftDays: 14 }),
       twgLinksFor: async (id) => twg[id] ?? [],
       replaceTwgLinks: async (id, keys) => { twg[id] = keys; },
     },
@@ -73,5 +74,22 @@ describe('pageTrust hides issue details from readers without Jira access', () =>
   it('full message for a reader who can', async () => {
     const t = await pageTrust('1', 'reader', 'cloud', deps({ visible: ['1'], signals: [abandoned], browsable: ['PAY-1'] }).d);
     expect(t.signals[0].message).toBe("Linked PAY-1 was closed as Won't Do");
+  });
+});
+
+describe('pageTrust scans only what Verity covers', () => {
+  it('a page outside the chosen spaces is not queued for a scan', async () => {
+    const out = deps({ visible: ['3'], spaces: ['PAYDEMO'] });
+    await pageTrust('3', 'reader', 'cloud', out.d, { spaceKey: 'OTHER' });
+    expect(out.enqueued).toEqual([]);
+    const inside = deps({ visible: ['3'], spaces: ['PAYDEMO'] });
+    await pageTrust('3', 'reader', 'cloud', inside.d, { spaceKey: 'PAYDEMO' });
+    expect(inside.enqueued).toEqual(['3']);
+  });
+
+  it('a blog post is not scored or queued', async () => {
+    const b = deps({ visible: [] }); // the v2 pages API does not list blog posts
+    expect((await pageTrust('3', 'reader', 'cloud', b.d, { contentType: 'blogpost' })).row).toBeNull();
+    expect(b.enqueued).toEqual([]);
   });
 });
