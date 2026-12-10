@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeSignals, scoreFrom } from './score';
+import { answerVerdict, computeSignals, scoreFrom, verdictOf } from './score';
 import type { PageEvidence, Settings } from '../types';
 
 const NOW = new Date('2026-12-06T00:00:00Z');
@@ -106,5 +106,22 @@ describe('verification bound to a version', () => {
   });
   it('null verifiedVersion is adopted, not treated as edited', () => {
     expect(weightOf(ev({ version: 9, verifiedVersion: null }), 'stale-verification')).toBe(15);
+  });
+});
+
+describe('verdict for agents', () => {
+  it('maps status to USE / CAUTION / DONT_USE; withheld is never usable', () => {
+    expect(verdictOf('trusted')).toBe('USE');
+    expect(verdictOf('warn')).toBe('CAUTION');
+    expect(verdictOf('unscanned')).toBe('CAUTION');
+    expect(verdictOf(null)).toBe('CAUTION');
+    expect(verdictOf('risk')).toBe('DONT_USE');
+    expect(verdictOf('trusted', true)).toBe('DONT_USE');
+  });
+
+  it('the answer takes the best verdict among results; no results → DONT_USE', () => {
+    expect(answerVerdict(['DONT_USE', 'CAUTION'])).toBe('CAUTION');
+    expect(answerVerdict(['USE', 'CAUTION'])).toBe('USE');
+    expect(answerVerdict([])).toBe('DONT_USE');
   });
 });

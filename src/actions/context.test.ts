@@ -109,6 +109,15 @@ describe('withheld pages', () => {
     expect(r[0]).toMatchObject({ pageId: 'faq', excerpt: WITHHELD_EXCERPT, withheld: true });
     expect(r[1].withheld).toBeUndefined();
   });
+
+  it('a withheld result is DONT_USE even when its score is high; a trusted one is USE', () => {
+    const faq = { pageId: 'faq', title: 'Payments FAQ', url: '/p/faq', excerpt: 'payments-api port' };
+    const ok = { pageId: 'ok', title: 'Runbook v2', url: '/p/ok', excerpt: 'payments-api port 9090' };
+    const agent = { kind: 'agent-instructions' as const, weight: -50, message: 'x', evidence: {} };
+    const r = rankResults([faq, ok], { faq: row('faq', 90, 'trusted'), ok: row('ok', 90, 'trusted') }, { faq: [agent] }, { 'payments-api': 1, port: 1 });
+    expect(r.find((x) => x.pageId === 'faq')!.verdict).toBe('DONT_USE');
+    expect(r.find((x) => x.pageId === 'ok')!.verdict).toBe('USE');
+  });
 });
 
 describe('accountIdOf', () => {

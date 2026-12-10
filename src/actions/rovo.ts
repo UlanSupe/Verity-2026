@@ -1,3 +1,4 @@
+import { answerVerdict, verdictOf } from '../engine/score';
 import { redactConflicts, type PublicConflict } from '../access/visibility';
 import * as db from '../data/db';
 import { cloudIdOf, enqueuePages } from '../scan/handlers';
@@ -51,7 +52,8 @@ async function withAskNames(conflicts: PublicConflict[]) {
 export const getTrustedContextAction = (payload: Payload) => respond(async () => {
   const query = str(payload.query);
   if (!query) throw new Error('query is required');
-  return { results: await getTrustedContext(query, str(payload.spaceKey)) };
+  const results = await getTrustedContext(query, str(payload.spaceKey));
+  return { results, verdict: answerVerdict(results.map((r) => r.verdict)) };
 });
 
 export const getPageTrustAction = (payload: Payload, context?: InvocationContext) => respond(async () => {
@@ -60,7 +62,7 @@ export const getPageTrustAction = (payload: Payload, context?: InvocationContext
   const cloudId = cloudIdOf(payload, context);
   const t = await pageTrust(pageId, accountIdOf(payload, context), cloudId, readDeps(cloudId));
   if (!t.row) return { pageId, status: 'unscanned' };
-  return { page: t.row, replacedBy: t.replacement, signals: t.signals, conflicts: await withAskNames(t.conflicts) };
+  return { page: t.row, verdict: verdictOf(t.row.status), replacedBy: t.replacement, signals: t.signals, conflicts: await withAskNames(t.conflicts) };
 });
 
 export const listConflictsAction = (payload: Payload) => respond(async () => {

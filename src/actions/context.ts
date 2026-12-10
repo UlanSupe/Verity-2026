@@ -1,12 +1,14 @@
 import * as db from '../data/db';
 import type { PageRow } from '../data/db';
 import * as confluence from '../sources/confluence';
-import type { Signal, TrustStatus } from '../types';
+import { verdictOf } from '../engine/score';
+import type { Signal, TrustStatus, Verdict } from '../types';
 
 export type TrustedResult = {
   pageId: string; title: string; url: string; excerpt: string;
   trustScore: number | null; status: TrustStatus | 'unscanned';
   warnings: string[]; replacedBy?: { title: string; url: string };
+  verdict: Verdict;
   /** The page addresses AI agents: its text is not handed to agents. */
   withheld?: true;
   /** Values a newer page or finished Jira issue gives instead, only from sources the caller can open. */
@@ -43,12 +45,13 @@ export function rankResults(hits: Hit[], rows: Record<string, PageRow>, signals:
         trustScore: r?.trustScore ?? null,
         status: r?.status ?? 'unscanned',
         warnings: (signals[h.pageId] ?? []).filter((s) => s.weight < 0).map((s) => s.message),
+        verdict: verdictOf(r?.status ?? 'unscanned'),
         ...(replacement ? { replacedBy: { title: replacement.title, url: replacement.url } } : {}),
       };
       const text = `${h.title} ${h.excerpt}`.toLowerCase();
       const relevance = total ? terms.filter((t) => text.includes(t)).reduce((s, t) => s + weights[t], 0) / total : 1;
       // Ranked on the real text, then withheld: the page still shows up, its words never reach the agent.
-      if ((signals[h.pageId] ?? []).some((s) => s.kind === 'agent-instructions')) Object.assign(result, { excerpt: WITHHELD_EXCERPT, withheld: true });
+      if ((signals[h.pageId] ?? []).some((s) => s.kind === 'agent-instructions')) Object.assign(result, { excerpt: WITHHELD_EXCERPT, withheld: true, verdict: 'DONT_USE' });
       return { result, rank: 0.7 * relevance + (0.3 * (r?.trustScore ?? 0)) / 100 };
     })
     .sort((a, b) => b.rank - a.rank)

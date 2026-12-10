@@ -1,4 +1,4 @@
-import type { PageEvidence, Settings, Signal, SignalKind, TrustStatus } from '../types';
+import type { PageEvidence, Settings, Signal, SignalKind, TrustStatus, Verdict } from '../types';
 
 export const WEIGHTS = {
   abandoned: -30,
@@ -87,3 +87,14 @@ export function scoreFrom(signals: Signal[]): { score: number; status: TrustStat
   if (signals.some((s) => s.kind === 'agent-instructions')) return { score, status: 'risk' };
   return { score, status: score >= 80 ? 'trusted' : score >= 50 ? 'warn' : 'risk' };
 }
+
+/** An unscanned page is not known to be wrong: CAUTION. A withheld page is never handed to an agent. */
+export function verdictOf(status: TrustStatus | 'unscanned' | null, withheld = false): Verdict {
+  if (withheld || status === 'risk') return 'DONT_USE';
+  return status === 'trusted' ? 'USE' : 'CAUTION';
+}
+
+const RANK: Verdict[] = ['DONT_USE', 'CAUTION', 'USE'];
+/** The best verdict among the results; nothing found is nothing to use. */
+export const answerVerdict = (verdicts: Verdict[]): Verdict =>
+  RANK[Math.max(0, ...verdicts.map((v) => RANK.indexOf(v)))];

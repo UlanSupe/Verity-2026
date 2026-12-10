@@ -23,6 +23,8 @@ export type SignalKind =
   | 'agent-instructions';
 export type Signal = { kind: SignalKind; weight: number; message: string; evidence: Record<string, unknown> };
 export type TrustStatus = 'trusted' | 'warn' | 'risk';
+/** What an agent should do with a page: answer from it, answer with a warning, or not use it. */
+export type Verdict = 'USE' | 'CAUTION' | 'DONT_USE';
 
 export type LinkedIssue = { key: string; exists: boolean; resolution: string | null; updated: Date | null };
 

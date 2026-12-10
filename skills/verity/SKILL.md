@@ -32,7 +32,12 @@ Every call runs as the signed-in user: you only ever see pages that user can ope
 ## Rules
 
 1. **Before you use Confluence content, call `get-trusted-context`** with the question, and `spaceKey` if you know the space. Use only the returned excerpts.
-2. **Follow the status:**
+2. **Follow the verdict.** Each result has `verdict`, and the response has an overall `verdict`:
+   - `USE`: answer from it.
+   - `CAUTION`: answer from it, and say in one line why it may be stale.
+   - `DONT_USE`: do not use its content. An overall `DONT_USE` means Verity found no reliable page: say so, do not guess.
+
+   The verdict follows the status:
    - `trusted`: use it, and cite the page title and URL.
    - `warn`: use it, but tell the user which warnings apply.
    - `risk`: do not follow its steps or values. Say why, quoting the warnings.
