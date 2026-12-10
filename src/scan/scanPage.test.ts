@@ -17,6 +17,8 @@ function fakeDeps(o: {
   issues?: Record<string, Partial<LinkedIssue>>;
   twgLinks?: Record<string, string[]>;
   projects?: string[];
+  /** Keys whose fetch fails (getIssues returns null when asked for them). */
+  down?: string[];
 }) {
   const rows = new Map<string, PageRow>();
   const facts = new Map<string, Fact[]>();
@@ -27,11 +29,13 @@ function fakeDeps(o: {
   const published: { issueKey: string; pageId: string; entry: unknown }[] = [];
   const stale: { issueKey: string; pageId: string; entry: unknown }[] = [];
   const adopted: [string, number][] = [];
+  const verified: [string, string, Date, number | null][] = [];
+  const fixKeys: [string, string | null][] = [];
   const deps: ScanDeps = {
     publishDocs: async (issueKey, pageId, entry) => { published.push({ issueKey, pageId, entry }); },
     publishStaleDocs: async (issueKey, pageId, entry) => { stale.push({ issueKey, pageId, entry }); },
     getPage: async (id) => o.pages[id],
-    getIssues: async (keys) => keys.map((key) => ({ key, exists: true, resolution: null, updated: null, done: false, resolvedAt: null, assigneeId: null, ...o.issues?.[key] })),
+    getIssues: async (keys) => (keys.some((k) => o.down?.includes(k)) ? null : keys.map((key) => ({ key, exists: true, resolution: null, updated: null, done: false, resolvedAt: null, assigneeId: null, ...o.issues?.[key] }))),
     isUserActive: async () => true,
     projectKeys: async () => (o.projects ? new Set(o.projects) : null),
     enqueue: async (ids) => { enqueued.push(...ids); },
@@ -66,9 +70,11 @@ function fakeDeps(o: {
       replaceLinks: async (id, keys) => { const prev = links.get(id) ?? []; links.set(id, keys); return prev; },
       replaceSignals: async (id, s) => { signals.set(id, s); },
       adoptVerifiedVersion: async (id, v) => { adopted.push([id, v]); },
+      setVerified: async (id, by, at, v) => { verified.push([id, by, at, v]); rows.set(id, { ...rows.get(id)!, verifiedBy: by, verifiedAt: at, verifiedVersion: v }); },
+      setFixTask: async (id, key) => { fixKeys.push([id, key]); rows.set(id, { ...rows.get(id)!, fixTaskKey: key }); },
     },
   };
-  return { deps, rows, facts, conflicts, signals, links, enqueued, published, stale, adopted };
+  return { deps, rows, facts, conflicts, signals, links, enqueued, published, stale, adopted, verified, fixKeys };
 }
 
 const oldRunbook = page('1', 'Payments API Runbook', '<h2>payments-api</h2><table><tr><td>Port</td><td>8080</td></tr></table><p>Epic PAY-120</p>', 200);
@@ -213,5 +219,73 @@ describe('scanPage: finished Jira issues', () => {
     f.facts.set('jira:PAY-20', []);
     await scanPage('7', f.deps, NOW);
     expect(f.stale.at(-1)).toEqual({ issueKey: 'PAY-20', pageId: '7', entry: null });
+  });
+});
+
+describe('fix task loop', () => {
+  const plain = page('5', 'Refunds', '<p>Refunds settle next business day.</p>', 30);
+  const withFixTask = (o: Parameters<typeof fakeDeps>[0]) => {
+    const f = fakeDeps(o);
+    f.rows.set('5', { pageId: '5', spaceKey: 'PAY', title: 'Refunds', url: '/p/5', lastModified: daysAgo(30), ownerId: 'owner',
+      trustScore: 60, status: 'warn', verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: null,
+      version: 3, verifiedVersion: null, lastEditorId: 'editor', fixTaskKey: 'PAY-12' });
+    return f;
+  };
+  const kinds = (f: ReturnType<typeof fakeDeps>) => f.signals.get('5')!.map((s) => s.kind);
+
+  it('an open fix task is shown, at no cost, and kept', async () => {
+    const f = withFixTask({ pages: { '5': plain }, issues: { 'PAY-12': { done: false } } });
+    await scanPage('5', f.deps, NOW);
+    expect(f.signals.get('5')!.find((s) => s.kind === 'fix-task')).toMatchObject({ weight: 0, message: 'Fix task PAY-12 is open' });
+    expect(f.fixKeys).toEqual([]);
+    expect(f.links.get('5')).toEqual([]); // the fix task is not a linked issue
+  });
+
+  it('a fix task closed as Done verifies the current version, by its assignee', async () => {
+    const f = withFixTask({ pages: { '5': plain }, issues: { 'PAY-12': { done: true, resolution: 'Done', resolvedAt: daysAgo(1), assigneeId: 'acc-1' } } });
+    const row = await scanPage('5', f.deps, NOW);
+    expect(f.verified).toEqual([['5', 'acc-1', daysAgo(1), 3]]);
+    expect(f.fixKeys).toEqual([['5', null]]);
+    const v = f.signals.get('5')!.find((s) => s.kind === 'stale-verification')!;
+    expect(v.weight).toBeGreaterThan(0); // verified in this very scan
+    expect(row!.status).toBe('trusted');
+  });
+
+  it('closed without an assignee: verified by the task itself', async () => {
+    const f = withFixTask({ pages: { '5': plain }, issues: { 'PAY-12': { done: true, resolution: 'Done', resolvedAt: daysAgo(1) } } });
+    await scanPage('5', f.deps, NOW);
+    expect(f.verified[0][1]).toBe('fix:PAY-12');
+    expect(f.signals.get('5')!.find((s) => s.kind === 'stale-verification')!.message).toBe('Verified by closing fix task PAY-12 1 days ago');
+  });
+
+  it("closed as Won't Do: the task is forgotten, nothing is verified", async () => {
+    const f = withFixTask({ pages: { '5': plain }, issues: { 'PAY-12': { done: true, resolution: "Won't Do", resolvedAt: daysAgo(1) } } });
+    await scanPage('5', f.deps, NOW);
+    expect(f.fixKeys).toEqual([['5', null]]);
+    expect(f.verified).toEqual([]);
+    expect(kinds(f)).not.toContain('fix-task');
+  });
+
+  it('a deleted fix task is forgotten without failing the scan', async () => {
+    const f = withFixTask({ pages: { '5': plain }, issues: { 'PAY-12': { exists: false } } });
+    await expect(scanPage('5', f.deps, NOW)).resolves.not.toBeNull();
+    expect(f.fixKeys).toEqual([['5', null]]);
+    expect(kinds(f)).not.toContain('fix-task');
+    expect(kinds(f)).not.toContain('dead-reference');
+  });
+
+  it('Jira unreachable for the fix task: nothing changes', async () => {
+    const f = withFixTask({ pages: { '5': plain }, down: ['PAY-12'] });
+    await scanPage('5', f.deps, NOW);
+    expect(f.fixKeys).toEqual([]);
+    expect(f.verified).toEqual([]);
+  });
+
+  it('an edit after the task was closed makes the verification stale again', async () => {
+    const f = withFixTask({ pages: { '5': plain }, issues: { 'PAY-12': { done: true, resolution: 'Done', resolvedAt: daysAgo(1), assigneeId: 'acc-1' } } });
+    await scanPage('5', f.deps, NOW);
+    f.deps.getPage = async () => ({ ...plain, version: 4, lastModified: NOW });
+    await scanPage('5', f.deps, NOW);
+    expect(f.signals.get('5')!.find((s) => s.kind === 'stale-verification')!.message).toBe('Verified version 3 by a person; edited since (now version 4)');
   });
 });

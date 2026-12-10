@@ -4,7 +4,7 @@ import { diffFacts } from '../engine/conflicts';
 import { extractFacts } from '../engine/facts';
 import { findAgentInstructions } from '../engine/injection';
 import { parsePage } from '../engine/parse';
-import { computeSignals, scoreFrom } from '../engine/score';
+import { computeSignals, isAbandoned, scoreFrom } from '../engine/score';
 import * as confluence from '../sources/confluence';
 import * as jira from '../sources/jira';
 import type { PageEvidence } from '../types';
@@ -18,7 +18,8 @@ export type ScanDeps = {
   publishStaleDocs: typeof jira.publishStaleDocs;
   enqueue: (ids: string[]) => Promise<void>;
   db: Pick<typeof db, 'getSettings' | 'getPages' | 'upsertPageMeta' | 'setPageScore' | 'removePage' | 'replaceFacts' | 'factsMatching'
-    | 'syncConflicts' | 'conflictsForPage' | 'replaceLinks' | 'replaceSignals' | 'twgLinksFor' | 'adoptVerifiedVersion'>;
+    | 'syncConflicts' | 'conflictsForPage' | 'replaceLinks' | 'replaceSignals' | 'twgLinksFor' | 'adoptVerifiedVersion'
+    | 'setVerified' | 'setFixTask'>;
 };
 
 /** Signals whose evidence comes from page↔issue links: the UI says where the link was found. */
@@ -63,10 +64,33 @@ export async function scanPage(pageId: string, deps: ScanDeps, now = new Date())
   const textKeys = projects ? parsed.jiraKeys.filter((k) => projects.has(k.slice(0, k.lastIndexOf('-')))) : parsed.jiraKeys;
   const issueKeys = [...new Set([...textKeys, ...twgKeys])];
   const previousKeys = await deps.db.replaceLinks(pageId, issueKeys);
-  const [linkedIssues, ownerActive] = await Promise.all([
+  const fixKey = stored?.fixTaskKey ?? null;
+  const [linkedIssues, ownerActive, fixIssues] = await Promise.all([
     issueKeys.length ? deps.getIssues(issueKeys) : Promise.resolve([]),
     deps.isUserActive(page.ownerId ?? page.authorId),
+    // The fix task is fetched on its own: it is not a linked issue (no drift, no Jira panel entry).
+    fixKey ? deps.getIssues([fixKey]) : Promise.resolve(null),
   ]);
+
+  // Closing the fix task as done is a person saying the page was reviewed: it verifies this version.
+  let verification = {
+    verifiedAt: stored?.verifiedAt ?? null, verifiedBy: stored?.verifiedBy ?? null,
+    verifiedVersion: legacyVerification ? version : stored?.verifiedVersion ?? null,
+  };
+  let openFixTask: string | null = null;
+  const fix = fixIssues?.[0];
+  if (fixKey && fix) {
+    if (fix.exists && !fix.done) openFixTask = fixKey;
+    else {
+      if (fix.exists && !isAbandoned(fix.resolution)) {
+        const by = fix.assigneeId ?? `fix:${fixKey}`;
+        const at = fix.resolvedAt ?? now;
+        verification = { verifiedAt: at, verifiedBy: by, verifiedVersion: version };
+        await deps.db.setVerified(pageId, by, at, version);
+      }
+      await deps.db.setFixTask(pageId, null);
+    }
+  }
 
   const evidence: PageEvidence = {
     pageId, lastModified: page.lastModified, ownerActive, linkedIssues,
@@ -78,9 +102,9 @@ export async function scanPage(pageId: string, deps: ScanDeps, now = new Date())
       };
     }),
     supersededBy: stored?.supersededBy ? { pageId: stored.supersededBy } : null,
-    verifiedAt: stored?.verifiedAt ?? null,
+    ...verification,
     version,
-    verifiedVersion: legacyVerification ? version : stored?.verifiedVersion ?? null,
+    openFixTask,
     source: twgKeys.length ? 'twg' : 'text',
     agentInstructions,
   };

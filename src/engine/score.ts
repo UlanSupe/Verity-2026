@@ -38,6 +38,8 @@ export function computeSignals(e: PageEvidence, now: Date, s: Settings): Signal[
     out.push(signal('superseded', WEIGHTS.superseded, ['Replaced by a newer page'], [{ pageId: e.supersededBy.pageId }]));
   }
 
+  if (e.openFixTask) out.push(signal('fix-task', 0, [`Fix task ${e.openFixTask} is open`], []));
+
   // Unchecked evidence is no evidence: said out loud, and the page cannot be trusted on it (scoreFrom).
   if (e.linkedIssues === null) out.push(signal('jira-unchecked', 0, ['Linked Jira issues could not be checked'], []));
 
@@ -77,7 +79,9 @@ export function computeSignals(e: PageEvidence, now: Date, s: Settings): Signal[
   out.push(verifiedDaysAgo !== null && verifiedDaysAgo < s.verificationDays && editedSince
     ? signal('stale-verification', WEIGHTS.staleVerification, [`Verified version ${e.verifiedVersion} by a person; edited since (now version ${e.version})`], [])
     : verifiedDaysAgo !== null && verifiedDaysAgo < s.verificationDays
-    ? signal('stale-verification', WEIGHTS.verified, [`Verified by a person ${verifiedDaysAgo} days ago`], [])
+    ? signal('stale-verification', WEIGHTS.verified, [e.verifiedBy?.startsWith('fix:')
+      ? `Verified by closing fix task ${e.verifiedBy.slice(4)} ${verifiedDaysAgo} days ago`
+      : `Verified by a person ${verifiedDaysAgo} days ago`], [])
     : signal('stale-verification', WEIGHTS.staleVerification,
       [verifiedDaysAgo === null ? 'Never verified by a person' : `Last verified ${verifiedDaysAgo} days ago`], []));
 

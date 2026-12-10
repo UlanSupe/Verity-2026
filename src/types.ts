@@ -21,7 +21,8 @@ export type SignalKind =
   | 'stale-verification'
   | 'dead-reference'
   | 'agent-instructions'
-  | 'jira-unchecked';
+  | 'jira-unchecked'
+  | 'fix-task';
 export type Signal = { kind: SignalKind; weight: number; message: string; evidence: Record<string, unknown> };
 export type TrustStatus = 'trusted' | 'warn' | 'risk';
 /** What an agent should do with a page: answer from it, answer with a warning, or not use it. */
@@ -49,6 +50,10 @@ export type PageEvidence = {
   }[];
   supersededBy: { pageId: string } | null;
   verifiedAt: Date | null;
+  /** Who verified: an account id, or `fix:KEY` when closing a Verity fix task did. */
+  verifiedBy?: string | null;
+  /** The Verity fix task that is still open for this page. */
+  openFixTask?: string | null;
   /** Confluence version number now, and the one a person verified (null: verified before versions were stored). */
   version: number | null;
   verifiedVersion: number | null;
