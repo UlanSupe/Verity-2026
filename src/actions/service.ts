@@ -78,7 +78,12 @@ export async function createFixTask(pageId: string, accountId: string, projectKe
   // One fix task per page: while the last one is open, it is the answer.
   if (row.fixTaskKey) {
     const [open] = (await deps.getIssues([row.fixTaskKey])) ?? [];
-    if (open?.exists && !open.done) return { key: open.key, url: browseUrl(row.url, open.key), existing: true as const };
+    if (open?.exists && !open.done) {
+      const openProject = open.key.slice(0, open.key.lastIndexOf('-'));
+      // Named only to someone who could have created it: the key and its status are Jira data.
+      if (!(await deps.canCreateIssues(openProject))) throw new Forbidden(`permission to create issues in ${openProject}`);
+      return { key: open.key, url: browseUrl(row.url, open.key), existing: true as const };
+    }
   }
   const project = projectKey || (await defaultProject(row.spaceKey, deps));
   if (!project) throw new Error(`No Jira project is mapped to space ${row.spaceKey}. Set one in Verity settings.`);

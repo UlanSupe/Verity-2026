@@ -85,8 +85,10 @@ export async function scanPage(pageId: string, deps: ScanDeps, now = new Date())
       if (fix.exists && !isAbandoned(fix.resolution)) {
         const by = fix.assigneeId ?? `fix:${fixKey}`;
         const at = fix.resolvedAt ?? now;
-        verification = { verifiedAt: at, verifiedBy: by, verifiedVersion: version };
-        await deps.db.setVerified(pageId, by, at, version);
+        // Edited after the task closed: the person reviewed the version before that edit, not this one.
+        const reviewed = version != null && page.lastModified > at ? version - 1 : version;
+        verification = { verifiedAt: at, verifiedBy: by, verifiedVersion: reviewed };
+        await deps.db.setVerified(pageId, by, at, reviewed);
       }
       await deps.db.setFixTask(pageId, null);
     }

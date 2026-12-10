@@ -11,8 +11,8 @@ const row = (id: string, o: Partial<PageRow> = {}): PageRow => ({
   trustScore: 40, status: 'risk', verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: new Date(0), version: null, verifiedVersion: null, lastEditorId: null, fixTaskKey: null, ...o,
 });
 
-function deps(o: { visible: string[]; graph?: string[] | null; stored?: string[]; scannedAt?: Date; browsable?: string[]; signals?: import('../types').Signal[]; spaces?: string[] | 'all' }) {
-  const pages = new Map([['1', row('1', { supersededBy: '2', scannedAt: o.scannedAt ?? new Date() })], ['2', row('2')]]);
+function deps(o: { visible: string[]; graph?: string[] | null; stored?: string[]; scannedAt?: Date; browsable?: string[]; signals?: import('../types').Signal[]; spaces?: string[] | 'all'; page1?: Partial<PageRow> }) {
+  const pages = new Map([['1', row('1', { supersededBy: '2', scannedAt: o.scannedAt ?? new Date(), ...o.page1 })], ['2', row('2')]]);
   const enqueued: string[] = [];
   const twg: Record<string, string[]> = { '1': o.stored ?? [] };
   const d: ReadDeps = {
@@ -74,6 +74,18 @@ describe('pageTrust hides issue details from readers without Jira access', () =>
   it('full message for a reader who can', async () => {
     const t = await pageTrust('1', 'reader', 'cloud', deps({ visible: ['1'], signals: [abandoned], browsable: ['PAY-1'] }).d);
     expect(t.signals[0].message).toBe("Linked PAY-1 was closed as Won't Do");
+  });
+
+  it('no fix-task key for a reader who cannot open it', async () => {
+    const fixTask = { kind: 'fix-task' as const, weight: 0, message: 'Fix task PAY-12 is open', evidence: { items: [{ key: 'PAY-12' }] } };
+    const t = await pageTrust('1', 'reader', 'cloud', deps({ visible: ['1'], signals: [fixTask], page1: { fixTaskKey: 'PAY-12', verifiedBy: 'fix:PAY-12' } }).d);
+    expect(t.signals[0].message).toBe('A fix task for this page is open');
+    expect(JSON.stringify(t.row)).not.toContain('PAY-12');
+  });
+
+  it('the fix-task key for a reader who can open it', async () => {
+    const t = await pageTrust('1', 'reader', 'cloud', deps({ visible: ['1'], browsable: ['PAY-12'], page1: { fixTaskKey: 'PAY-12', verifiedBy: 'fix:PAY-12' } }).d);
+    expect(t.row).toMatchObject({ fixTaskKey: 'PAY-12', verifiedBy: 'fix:PAY-12' });
   });
 });
 

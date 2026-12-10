@@ -44,8 +44,15 @@ export async function pageTrust(pageId: string, accountId: string, cloudId: stri
     ...conflicts.flatMap((c) => [c.pageA, c.pageB]), ...(row.supersededBy ? [row.supersededBy] : []),
   ])]);
   const [replacement] = row.supersededBy && visible.has(row.supersededBy) ? await deps.db.getPages([row.supersededBy]) : [];
+  // The fix task's key is Jira data: only for readers who can open the issue.
+  const fixKeys = [row.fixTaskKey, row.verifiedBy?.startsWith('fix:') ? row.verifiedBy.slice(4) : null].filter((k): k is string => !!k);
+  const fixOk = fixKeys.length ? await deps.canBrowse(fixKeys) : new Set<string>();
   return {
-    row,
+    row: {
+      ...row,
+      fixTaskKey: row.fixTaskKey && fixOk.has(row.fixTaskKey) ? row.fixTaskKey : null,
+      verifiedBy: row.verifiedBy?.startsWith('fix:') && !fixOk.has(row.verifiedBy.slice(4)) ? 'fix' : row.verifiedBy,
+    },
     replacement: replacement ? { title: replacement.title, url: replacement.url } : null,
     signals: await readableSignals(await deps.db.getSignals(pageId), deps.canBrowse),
     conflicts: redactConflicts(conflicts, visible, pageId),

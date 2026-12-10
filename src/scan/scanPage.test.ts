@@ -236,7 +236,7 @@ describe('fix task loop', () => {
   it('an open fix task is shown, at no cost, and kept', async () => {
     const f = withFixTask({ pages: { '5': plain }, issues: { 'PAY-12': { done: false } } });
     await scanPage('5', f.deps, NOW);
-    expect(f.signals.get('5')!.find((s) => s.kind === 'fix-task')).toMatchObject({ weight: 0, message: 'Fix task PAY-12 is open' });
+    expect(f.signals.get('5')!.find((s) => s.kind === 'fix-task')).toMatchObject({ weight: 0, message: 'Fix task PAY-12 is open', evidence: { items: [{ key: 'PAY-12' }] } });
     expect(f.fixKeys).toEqual([]);
     expect(f.links.get('5')).toEqual([]); // the fix task is not a linked issue
   });
@@ -255,7 +255,7 @@ describe('fix task loop', () => {
     const f = withFixTask({ pages: { '5': plain }, issues: { 'PAY-12': { done: true, resolution: 'Done', resolvedAt: daysAgo(1) } } });
     await scanPage('5', f.deps, NOW);
     expect(f.verified[0][1]).toBe('fix:PAY-12');
-    expect(f.signals.get('5')!.find((s) => s.kind === 'stale-verification')!.message).toBe('Verified by closing fix task PAY-12 1 days ago');
+    expect(f.signals.get('5')!.find((s) => s.kind === 'stale-verification')!.message).toBe('Verified by closing a fix task 1 days ago');
   });
 
   it("closed as Won't Do: the task is forgotten, nothing is verified", async () => {
@@ -285,6 +285,12 @@ describe('fix task loop', () => {
     const f = withFixTask({ pages: { '5': plain }, issues: { 'PAY-12': { done: true, resolution: 'Done', resolvedAt: daysAgo(1), assigneeId: 'acc-1' } } });
     await scanPage('5', f.deps, NOW);
     f.deps.getPage = async () => ({ ...plain, version: 4, lastModified: NOW });
+    await scanPage('5', f.deps, NOW);
+    expect(f.signals.get('5')!.find((s) => s.kind === 'stale-verification')!.message).toBe('Verified version 3 by a person; edited since (now version 4)');
+  });
+
+  it('an edit after closing that is the first scan does not get verified', async () => {
+    const f = withFixTask({ pages: { '5': { ...plain, version: 4, lastModified: NOW } }, issues: { 'PAY-12': { done: true, resolution: 'Done', resolvedAt: daysAgo(1), assigneeId: 'acc-1' } } });
     await scanPage('5', f.deps, NOW);
     expect(f.signals.get('5')!.find((s) => s.kind === 'stale-verification')!.message).toBe('Verified version 3 by a person; edited since (now version 4)');
   });

@@ -47,6 +47,7 @@ const ISSUE_GENERIC: Partial<Record<SignalKind, string>> = {
   'linked-work-abandoned': 'A linked Jira issue was closed as abandoned',
   drift: 'Linked Jira work changed after this page was last edited',
   'dead-reference': 'A linked Jira issue does not exist',
+  'fix-task': 'A fix task for this page is open',
 };
 const itemKeys = (s: Signal) => ((s.evidence.items as { key?: string }[] | undefined) ?? []).flatMap((i) => (i.key ? [i.key] : []));
 

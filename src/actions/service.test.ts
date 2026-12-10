@@ -148,6 +148,11 @@ describe('one fix task per page', () => {
     expect(t.created).toHaveLength(0);
   });
 
+  it('the open fix task is not named to someone who cannot create issues in its project', async () => {
+    const t = deps({ ...editor, fixTaskKey: 'PAY-12', fixIssue: { done: false }, canCreate: false });
+    await expect(createFixTask('1', 'editor', undefined, t.d)).rejects.toThrow(/permission to create issues in PAY/);
+  });
+
   it('a closed fix task is replaced by a new one, and the new key is stored', async () => {
     const t = deps({ ...editor, fixTaskKey: 'PAY-12', fixIssue: { done: true, resolution: 'Done' } });
     expect((await createFixTask('1', 'editor', undefined, t.d)).key).toBe('PAY-500');
