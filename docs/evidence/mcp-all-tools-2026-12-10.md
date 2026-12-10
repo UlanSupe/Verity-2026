@@ -121,5 +121,16 @@ Request: `{"spaceKey": "PAYDEMO"}`. Eight open conflicts, each with whom to ask 
 
 ## Write tools
 
-`record-verdict` and `create-fix-task` change data on the site (a conflict's state; a new Jira issue). They are
-covered by `src/actions/service.test.ts` and were not called live in this session.
+`record-verdict` and `create-fix-task` change data on the site (a conflict's state; a new Jira issue). Both were
+called live from Claude Code on 2026-12-10, with the site owner's OK:
+
+| Tool | Input | Result |
+|---|---|---|
+| `record-verdict` | conflict 30011 (ledger version), confirmed | the conflict's state became `confirmed`; Ledger Service's conflict signal weighs -35 |
+| `create-fix-task` | Ledger Service | created Jira issue PAY-5, assigned to the page owner |
+| `create-fix-task` | Ledger Service, again | returned PAY-5 with `existing: true`; no second issue |
+
+Found on the first call: the returned link was `https://api.atlassian.com/browse/PAY-5`, because in an agent call
+Jira's `self` URL goes through the API gateway. Fixed the same day: the link is built from the page's own site
+(test `fix task link` in `src/actions/service.test.ts`). The loop that follows (closing PAY-5 verifies the page) is
+in [results-2026-12-10-package2.md](../eval/results-2026-12-10-package2.md).
