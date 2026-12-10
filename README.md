@@ -2,8 +2,13 @@
 
 [![CI](https://github.com/UlanSupe/Verity-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/UlanSupe/Verity-2026/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Tests: 195 passing](https://img.shields.io/badge/tests-195%20passing-brightgreen.svg)](src)
+[![Runs on Atlassian: eligible](https://img.shields.io/badge/Runs%20on%20Atlassian-eligible-0052CC.svg)](CLAIMS.md)
 
 Codegeist 2026 · Apps for Software Teams · Atlassian Forge app for Confluence and Jira, with a Rovo agent and MCP tools.
+
+**See it without installing:** [the demo space, rendered by the real engine](https://ulansupe.github.io/Verity-2026/demo/) ·
+**Judges:** [JUDGES.md](JUDGES.md) (10 minutes)
 
 ## The problem
 
@@ -25,6 +30,8 @@ agents can tell which page to believe.
   to ask, create a fix task in Jira. ([C-09](CLAIMS.md), [C-10](CLAIMS.md))
 - **A trust layer for agents.** `get-trusted-context` returns ranked excerpts with scores, the newer value when a page
   is stale, and withholds pages that contain text addressed to AI agents. ([C-08](CLAIMS.md), [C-12](CLAIMS.md))
+- **Searchable in Jira.** `verityStaleDocs > 0` finds finished issues whose pages still say the old thing;
+  `verityMinTrust < 50` finds issues linked to risky docs. Works in any JQL filter or board. ([C-20](CLAIMS.md))
 - **Zero setup.** No repository to index, no LLM calls, no data leaves Atlassian. ([C-15](CLAIMS.md))
 
 Where it shows up: the page byline (badge + panel), **Verity Health** for each space, **Verity settings** (with
