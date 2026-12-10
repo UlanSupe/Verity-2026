@@ -2,6 +2,7 @@ import { asUser, assumeTrustedRoute } from '@forge/api';
 import Resolver from '@forge/resolver';
 import { hiddenSides, redactConflicts } from '../access/visibility';
 import { pageTrust } from '../actions/readModel';
+import { readableSignals } from '../access/visibility';
 import { readDeps, serviceDeps } from '../actions/rovo';
 import { createFixTask, markSuperseded, recordVerdict, saveSettings, verifyPage } from '../actions/service';
 import * as db from '../data/db';
@@ -71,7 +72,7 @@ resolver.define('getSpaceHealth', async (req: Req & { context: { extension?: { s
       risk: scored.filter((r) => r.status === 'risk').length,
     },
     riskPages: await Promise.all(atRisk.map(async (r) => ({
-      ...r, topWarning: (await db.getSignals(r.pageId)).filter((s) => s.weight < 0).sort((a, b) => a.weight - b.weight)[0]?.message ?? '',
+      ...r, topWarning: (await readableSignals(await db.getSignals(r.pageId), jira.canBrowse)).filter((s) => s.weight < 0).sort((a, b) => a.weight - b.weight)[0]?.message ?? '',
     }))),
     conflicts: redactConflicts(openConflicts, sidesVisible),
     progress: await db.getScanProgress(),

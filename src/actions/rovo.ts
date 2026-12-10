@@ -29,7 +29,7 @@ export const serviceDeps = (cloudId: string): ServiceDeps => ({
 });
 
 export const readDeps = (cloudId: string): ReadDeps => ({
-  visiblePageIds: confluence.visiblePageIds, canEdit: confluence.canEdit, getPageGraph: twg.getPageGraph,
+  visiblePageIds: confluence.visiblePageIds, canEdit: confluence.canEdit, canBrowse: jira.canBrowse, getPageGraph: twg.getPageGraph,
   enqueue: (ids) => enqueuePages(ids, cloudId), db,
 });
 

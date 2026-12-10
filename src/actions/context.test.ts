@@ -59,7 +59,7 @@ describe('search relevance', () => {
     const notes = { pageId: 'notes', title: 'Platform changes', url: '/p/n', excerpt: 'notifications Port 7220' };
     const common = Array.from({ length: 25 }, (_, i) => ({ pageId: `c${i}`, title: `Customer service ${i}`, url: `/p/c${i}`, excerpt: 'service port' }));
     const search = vi.fn(async (cql: string, _limit: number) => (cql.includes('"notifications"') ? [notes] : common));
-    const deps = { search, visiblePageIds: vi.fn(async () => new Set<string>()), db: { getPages: vi.fn(async () => []), getSignals: vi.fn(async () => []), conflictsForPage: vi.fn(async () => []) } };
+    const deps = { search, visiblePageIds: vi.fn(async () => new Set<string>()), canBrowse: vi.fn(async () => new Set<string>()), db: { getPages: vi.fn(async () => []), getSignals: vi.fn(async () => []), conflictsForPage: vi.fn(async () => []) } };
     const r = await getTrustedContext('What port does the notifications service use?', 'PAYDEMO', deps as any);
     expect(search.mock.calls.map((c) => c[0])).toEqual([
       'type = page AND text ~ "port" AND space = "PAYDEMO"',
@@ -78,7 +78,7 @@ describe('newer values', () => {
     valueA: '7204', valueB: '7104', state: 'open', editorA: null, editorB: null, ownerA: null, ownerB: null, ...o,
   });
   const deps = (visible: string[], c: object) => ({
-    search: vi.fn(async () => [fx]),
+    search: vi.fn(async () => [fx]), canBrowse: vi.fn(async () => new Set<string>()),
     visiblePageIds: vi.fn(async (ids: string[]) => new Set(ids.filter((i) => visible.includes(i)))),
     db: {
       getPages: vi.fn(async (ids: string[]) => ids.map((i) => (i === '7' ? row('7', 65, 'warn') : row(i, 0, null, { title: 'PAY-20: Move fx-rates', url: 'https://x/browse/PAY-20' })))),
@@ -132,5 +132,19 @@ describe('accountIdOf', () => {
     expect(accountIdOf({ accountId: 'attacker' }, { accountId: 'real' })).toBe('real');
     expect(accountIdOf({ accountId: 'attacker' }, { principal: { accountId: 'real' } })).toBe('real');
     expect(() => accountIdOf({ accountId: 'attacker' }, {})).toThrow();
+  });
+});
+
+describe('issue details for agents', () => {
+  it("an agent acting for a reader without access to PAY-1 gets the generic warning", async () => {
+    const p = { pageId: '1', title: 'Payments API Runbook', url: '/p/1', excerpt: 'payments-api port 8080' };
+    const abandoned = { kind: 'linked-work-abandoned' as const, weight: -30, message: "Linked PAY-1 was closed as Won't Do",
+      evidence: { items: [{ key: 'PAY-1', exists: true, resolution: "Won't Do", updated: null }] } };
+    const deps = {
+      search: vi.fn(async () => [p]), visiblePageIds: vi.fn(async () => new Set<string>()), canBrowse: vi.fn(async () => new Set<string>()),
+      db: { getPages: vi.fn(async () => [row('1', 35, 'risk')]), getSignals: vi.fn(async () => [abandoned]), conflictsForPage: vi.fn(async () => []) },
+    };
+    const [r] = await getTrustedContext('payments-api port', undefined, deps as any);
+    expect(r.warnings).toEqual(['A linked Jira issue was closed as abandoned']);
   });
 });

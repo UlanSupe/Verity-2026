@@ -11,19 +11,20 @@ const row = (id: string, o: Partial<PageRow> = {}): PageRow => ({
   trustScore: 40, status: 'risk', verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: new Date(0), version: null, verifiedVersion: null, lastEditorId: null, fixTaskKey: null, ...o,
 });
 
-function deps(o: { visible: string[]; graph?: string[] | null; stored?: string[]; scannedAt?: Date }) {
+function deps(o: { visible: string[]; graph?: string[] | null; stored?: string[]; scannedAt?: Date; browsable?: string[]; signals?: import('../types').Signal[] }) {
   const pages = new Map([['1', row('1', { supersededBy: '2', scannedAt: o.scannedAt ?? new Date() })], ['2', row('2')]]);
   const enqueued: string[] = [];
   const twg: Record<string, string[]> = { '1': o.stored ?? [] };
   const d: ReadDeps = {
     visiblePageIds: async (ids) => new Set(ids.filter((id) => o.visible.includes(id))),
     canEdit: async () => false,
+    canBrowse: async (keys) => new Set(keys.filter((k) => (o.browsable ?? []).includes(k))),
     getPageGraph: async () => (o.graph ? { issueKeys: o.graph, contributorIds: [] } : null),
     enqueue: async (ids) => { enqueued.push(...ids); },
     db: {
       getPages: async (ids) => ids.flatMap((id) => (pages.has(id) ? [pages.get(id)!] : [])),
       conflictsForPage: async () => [],
-      getSignals: async () => [],
+      getSignals: async () => o.signals ?? [],
       twgLinksFor: async (id) => twg[id] ?? [],
       replaceTwgLinks: async (id, keys) => { twg[id] = keys; },
     },
@@ -57,5 +58,20 @@ describe('pageTrust', () => {
     const fresh = deps({ visible: ['1'], scannedAt: new Date(Date.now() - 60_000) });
     await pageTrust('1', 'reader', 'cloud', fresh.d);
     expect(fresh.enqueued).toEqual([]);
+  });
+});
+
+describe('pageTrust hides issue details from readers without Jira access', () => {
+  const abandoned = { kind: 'linked-work-abandoned' as const, weight: -30, message: "Linked PAY-1 was closed as Won't Do",
+    evidence: { items: [{ key: 'PAY-1', exists: true, resolution: "Won't Do", updated: null }] } };
+
+  it('generic message for a reader who cannot open PAY-1', async () => {
+    const t = await pageTrust('1', 'reader', 'cloud', deps({ visible: ['1'], signals: [abandoned] }).d);
+    expect(t.signals[0].message).toBe('A linked Jira issue was closed as abandoned');
+  });
+
+  it('full message for a reader who can', async () => {
+    const t = await pageTrust('1', 'reader', 'cloud', deps({ visible: ['1'], signals: [abandoned], browsable: ['PAY-1'] }).d);
+    expect(t.signals[0].message).toBe("Linked PAY-1 was closed as Won't Do");
   });
 });

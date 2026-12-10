@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@forge/sql', () => ({ sql: {}, migrationRunner: {} }));
-const { redactConflicts, hiddenSides, askFor } = await import('./visibility');
+const { redactConflicts, hiddenSides, askFor, redactIssueSignals, issueKeysIn } = await import('./visibility');
 type ConflictRow = import('../data/db').ConflictRow;
 
 const row = (a: string, titleA: string, valueA: string, b: string, titleB: string, valueB: string): ConflictRow => ({
@@ -52,5 +52,36 @@ describe('who to ask', () => {
   it('names nobody when the caller cannot see the newer page', () => {
     expect(redactConflicts([r({ editorB: 'u2' })], new Set(['1']))[0].askAccountId).toBeUndefined();
     expect(redactConflicts([r({ editorB: 'u2' })], new Set(['1', '2']))[0].askAccountId).toBe('u2');
+  });
+});
+
+describe('issue details in signals', () => {
+  const issue = (key: string) => ({ key, exists: true, resolution: "Won't Do", updated: null });
+  const abandoned = { kind: 'linked-work-abandoned' as const, weight: -30, message: "Linked PAY-1 was closed as Won't Do 3 days ago (and 1 more)",
+    evidence: { items: [issue('PAY-1'), issue('PAY-2')], source: 'text' } };
+  const drift = { kind: 'drift' as const, weight: -15, message: 'PAY-3 changed 20 days after this page was last edited', evidence: { items: [issue('PAY-3')] } };
+  const dead = { kind: 'dead-reference' as const, weight: -5, message: 'PAY-9 does not exist', evidence: { items: [issue('PAY-9')] } };
+  const conflict = { kind: 'fact-conflict' as const, weight: -25, message: 'port differs', evidence: { items: [] } };
+
+  it('collects the issue keys of issue-based signals only', () => {
+    expect(issueKeysIn([abandoned, drift, dead, conflict]).sort()).toEqual(['PAY-1', 'PAY-2', 'PAY-3', 'PAY-9']);
+  });
+
+  it('a reader who cannot open every issue in a signal gets a generic message; points stay', () => {
+    const [a] = redactIssueSignals([abandoned], new Set(['PAY-1']));
+    expect(a).toMatchObject({ kind: 'linked-work-abandoned', weight: -30, message: 'A linked Jira issue was closed as abandoned' });
+    expect(a.evidence.items).toEqual([]);
+    expect(a.evidence.source).toBe('text');
+  });
+
+  it('a reader who can open every issue sees the signal unchanged', () => {
+    expect(redactIssueSignals([abandoned], new Set(['PAY-1', 'PAY-2']))).toEqual([abandoned]);
+  });
+
+  it('generic messages for drift and dead references; other kinds untouched', () => {
+    const out = redactIssueSignals([drift, dead, conflict], new Set());
+    expect(out.map((s) => s.message)).toEqual([
+      'Linked Jira work changed after this page was last edited', 'A linked Jira issue does not exist', 'port differs',
+    ]);
   });
 });

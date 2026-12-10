@@ -1,12 +1,14 @@
-import { redactConflicts } from '../access/visibility';
+import { readableSignals, redactConflicts } from '../access/visibility';
 import * as db from '../data/db';
 import * as confluence from '../sources/confluence';
+import * as jira from '../sources/jira';
 import * as twg from '../sources/twg';
 import { NotFound } from './service';
 
 export type ReadDeps = {
   visiblePageIds: typeof confluence.visiblePageIds;
   canEdit: typeof confluence.canEdit;
+  canBrowse: typeof jira.canBrowse;
   getPageGraph: typeof twg.getPageGraph;
   enqueue: (ids: string[]) => Promise<void>;
   db: Pick<typeof db, 'getPages' | 'conflictsForPage' | 'getSignals' | 'twgLinksFor' | 'replaceTwgLinks'>;
@@ -40,8 +42,9 @@ export async function pageTrust(pageId: string, accountId: string, cloudId: stri
   return {
     row,
     replacement: replacement ? { title: replacement.title, url: replacement.url } : null,
-    signals: await deps.db.getSignals(pageId),
+    signals: await readableSignals(await deps.db.getSignals(pageId), deps.canBrowse),
     conflicts: redactConflicts(conflicts, visible, pageId),
     canEdit: await deps.canEdit(pageId, accountId),
   };
 }
+

@@ -1,5 +1,5 @@
 import type { ConflictRow } from '../data/db';
-import type { ConflictState } from '../types';
+import type { ConflictState, Signal, SignalKind } from '../types';
 
 type Side = { pageId: string; title: string; value: string };
 export type PublicConflict = {
@@ -40,4 +40,30 @@ export function redactConflicts(rows: ConflictRow[], visible: Set<string>, persp
  *  trash events need a write scope). Scanning them makes Verity forget the gone ones. */
 export function hiddenSides(rows: ConflictRow[], visible: Set<string>): string[] {
   return [...new Set(rows.flatMap((r) => [r.pageA, r.pageB]))].filter((id) => !visible.has(id));
+}
+
+/** Signals whose message names Jira issues (key, resolution, dates), with what a reader without access sees instead. */
+const ISSUE_GENERIC: Partial<Record<SignalKind, string>> = {
+  'linked-work-abandoned': 'A linked Jira issue was closed as abandoned',
+  drift: 'Linked Jira work changed after this page was last edited',
+  'dead-reference': 'A linked Jira issue does not exist',
+};
+const itemKeys = (s: Signal) => ((s.evidence.items as { key?: string }[] | undefined) ?? []).flatMap((i) => (i.key ? [i.key] : []));
+
+export const issueKeysIn = (signals: Signal[]): string[] =>
+  [...new Set(signals.filter((s) => ISSUE_GENERIC[s.kind]).flatMap(itemKeys))];
+
+/** Scores are the same for everyone; only the words change: a reader sees issue details only if they can open every issue named. */
+export function redactIssueSignals(signals: Signal[], browsable: Set<string>): Signal[] {
+  return signals.map((s) => {
+    const generic = ISSUE_GENERIC[s.kind];
+    if (!generic || itemKeys(s).every((k) => browsable.has(k))) return s;
+    return { ...s, message: generic, evidence: { ...s.evidence, items: [] } };
+  });
+}
+
+/** Signals as this reader may see them: issue details only for issues they can open (one access check per request). */
+export async function readableSignals(signals: Signal[], canBrowse: (keys: string[]) => Promise<Set<string>>): Promise<Signal[]> {
+  const keys = issueKeysIn(signals);
+  return redactIssueSignals(signals, keys.length ? await canBrowse(keys) : new Set());
 }

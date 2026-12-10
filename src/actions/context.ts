@@ -1,6 +1,8 @@
+import { issueKeysIn, redactIssueSignals } from '../access/visibility';
 import * as db from '../data/db';
 import type { PageRow } from '../data/db';
 import * as confluence from '../sources/confluence';
+import * as jira from '../sources/jira';
 import { verdictOf } from '../engine/score';
 import type { Signal, TrustStatus, Verdict } from '../types';
 
@@ -61,9 +63,10 @@ export function rankResults(hits: Hit[], rows: Record<string, PageRow>, signals:
 export type ContextDeps = {
   search: typeof confluence.search;
   visiblePageIds: typeof confluence.visiblePageIds;
+  canBrowse: typeof jira.canBrowse;
   db: Pick<typeof db, 'getPages' | 'getSignals' | 'conflictsForPage'>;
 };
-export const realContextDeps: ContextDeps = { search: confluence.search, visiblePageIds: confluence.visiblePageIds, db };
+export const realContextDeps: ContextDeps = { search: confluence.search, visiblePageIds: confluence.visiblePageIds, canBrowse: jira.canBrowse, db };
 
 /** The best pages for a question, as the calling user may see them, ordered by relevance and trust. */
 export async function getTrustedContext(query: string, spaceKey: string | undefined, deps = realContextDeps): Promise<TrustedResult[]> {
@@ -84,7 +87,10 @@ export async function getTrustedContext(query: string, spaceKey: string | undefi
   const visibleReplacements = replacementIds.length ? await deps.visiblePageIds(replacementIds) : new Set<string>();
   const replacements = await deps.db.getPages([...visibleReplacements]);
   const rows = Object.fromEntries([...found, ...replacements].map((r) => [r.pageId, r]));
-  const signals = Object.fromEntries(await Promise.all(found.map(async (r) => [r.pageId, await deps.db.getSignals(r.pageId)] as const)));
+  const stored = await Promise.all(found.map(async (r) => [r.pageId, await deps.db.getSignals(r.pageId)] as const));
+  // One Jira access check for every issue named in any result's warnings.
+  const browsable = await deps.canBrowse(issueKeysIn(stored.flatMap(([, s]) => s)));
+  const signals = Object.fromEntries(stored.map(([id, s]) => [id, redactIssueSignals(s, browsable)]));
 
   const top = rankResults(hits, rows, signals, weights).slice(0, TOP);
   return addNewerValues(top, deps);
