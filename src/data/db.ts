@@ -39,7 +39,12 @@ const dt = (d: Date | null) => (d ? d.toISOString().slice(0, 23).replace('T', ' 
 const toDate = (v: unknown) => (v == null ? null : new Date(typeof v === 'string' && !v.endsWith('Z') ? v.replace(' ', 'T') + 'Z' : (v as string)));
 const cut = (s: string, n = 255) => s.slice(0, n);
 
+// Every entry point (Rovo and MCP actions included) gets the current schema before its first query.
+let migrated: Promise<void> | null = null;
+const ensureSchema = () => (migrated ??= migrate().catch((e) => { migrated = null; throw e; }));
+
 async function q<T = Record<string, unknown>>(query: string, ...params: unknown[]): Promise<T[]> {
+  await ensureSchema();
   const res = await sql.prepare<T>(query).bindParams(...params).execute();
   return (Array.isArray(res.rows) ? res.rows : []) as T[];
 }
