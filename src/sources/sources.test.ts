@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type Reply = { status: number; body?: unknown } | Error;
 const routes = { app: new Map<RegExp, Reply>(), user: new Map<RegExp, Reply>(), twg: null as Reply | null };
 
-const respond = (table: Map<RegExp, Reply>) => vi.fn(async (url: string) => {
+const puts: unknown[] = [];
+const respond = (table: Map<RegExp, Reply>) => vi.fn(async (url: string, opts?: { method?: string; body?: string }) => {
+  if (opts?.method === 'PUT') puts.push(JSON.parse(opts.body!));
   for (const [re, reply] of table) if (re.test(url)) {
     if (reply instanceof Error) throw reply;
     return { ok: reply.status < 300, status: reply.status, json: async () => reply.body, text: async () => JSON.stringify(reply.body) };
@@ -25,12 +27,12 @@ vi.mock('@forge/api', () => ({
   }),
 }));
 
-const { getIssues, getIssueForFacts, doneIssueKeys, publishStaleDocs } = await import('./jira');
+const { getIssues, getIssueForFacts, doneIssueKeys, publishStaleDocs, publishDocs } = await import('./jira');
 const { getPageGraph } = await import('./twg');
 const { visiblePageIds, visiblePages, isConfluenceAdmin } = await import('./confluence');
 const { canBrowse } = await import('./jira');
 
-beforeEach(() => { routes.app.clear(); routes.user.clear(); routes.twg = null; });
+beforeEach(() => { routes.app.clear(); routes.user.clear(); routes.twg = null; puts.length = 0; });
 
 describe('jira adapter', () => {
   it('getIssues: missing key → exists:false', async () => {
@@ -95,6 +97,24 @@ describe('stale-docs issue property', () => {
     routes.app.clear();
     routes.app.set(/properties\/verity-stale-docs/, { status: 200, body: { value: { pages: [entry] } } });
     await expect(publishStaleDocs('PAY-20', '7', entry)).resolves.toBeUndefined();
+  });
+
+  it('carries a page count JQL can search, and adds it to values written before it existed', async () => {
+    const entry = { pageId: '7', attribute: 'port', subject: 'fx-rates' };
+    routes.app.set(/properties\/verity-stale-docs/, { status: 200, body: { value: { pages: [entry] } } });
+    await publishStaleDocs('PAY-20', '7', entry);
+    expect(puts).toEqual([{ pages: [entry], count: 1 }]);
+  });
+
+  it('removing a page from an issue that has no property writes nothing', async () => {
+    await publishStaleDocs('PAY-20', '7', null);
+    expect(puts).toEqual([]);
+  });
+
+  it('linked docs carry the lowest trust score for JQL', async () => {
+    routes.app.set(/properties\/verity-docs/, { status: 200, body: { value: { pages: [{ pageId: '1', trustScore: 90, status: 'trusted' }], count: 1, minTrust: 90 } } });
+    await publishDocs('PAY-20', '2', { pageId: '2', trustScore: 35, status: 'risk' });
+    expect(puts).toEqual([{ pages: [{ pageId: '1', trustScore: 90, status: 'trusted' }, { pageId: '2', trustScore: 35, status: 'risk' }], count: 2, minTrust: 35 }]);
   });
 });
 

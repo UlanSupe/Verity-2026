@@ -179,6 +179,25 @@ modules:
       render: native
       resolver:
         function: resolver-fn
+  # JQL: verityStaleDocs > 0 (issues whose finished work left a page stale), verityMinTrust < 50 (risky linked docs).
+  jira:entityProperty:
+    - key: verity-docs-index
+      entityType: issue
+      propertyKey: verity-docs
+      values:
+        - path: count
+          type: number
+          searchAlias: verityDocs
+        - path: minTrust
+          type: number
+          searchAlias: verityMinTrust
+    - key: verity-stale-docs-index
+      entityType: issue
+      propertyKey: verity-stale-docs
+      values:
+        - path: count
+          type: number
+          searchAlias: verityStaleDocs
   function:
     - key: resolver-fn
       handler: index.uiResolver

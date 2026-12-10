@@ -110,20 +110,26 @@ const JSON_HEADERS = { 'Content-Type': 'application/json', Accept: 'application/
  * panel reads from here. `entry` null removes the page. Written only on change.
  * ponytail: read-modify-write, two pages scanned at the same instant can drop one entry until the next scan.
  */
-async function publishEntry<T extends { pageId: string }>(prop: string, issueKey: string, pageId: string, entry: T | null): Promise<void> {
+async function publishEntry<T extends { pageId: string }>(
+  prop: string, issueKey: string, pageId: string, entry: T | null, extra: (pages: T[]) => object = () => ({}),
+): Promise<void> {
   const path = route`/rest/api/3/issue/${issueKey}/properties/${prop}`;
   const res = await asApp().requestJira(path);
   if (!res.ok && res.status !== 404) throw new Error(`jira ${res.status}`);
-  const cur: T[] = res.ok ? ((await res.json()).value?.pages ?? []) : [];
+  const stored: { pages?: T[] } | null = res.ok ? ((await res.json()).value ?? null) : null;
+  const cur: T[] = stored?.pages ?? [];
   const byId = (a: T, b: T) => a.pageId.localeCompare(b.pageId);
   const next = [...cur.filter((p) => p.pageId !== pageId), ...(entry ? [entry] : [])].sort(byId);
-  if (JSON.stringify(next) === JSON.stringify([...cur].sort(byId))) return;
-  const put = await asApp().requestJira(path, { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify({ pages: next }) });
+  // count (and minTrust) are indexed by the manifest's jira:entityProperty, so JQL can search them.
+  const value = { pages: next, count: next.length, ...extra(next) };
+  if (JSON.stringify(value) === JSON.stringify(stored) || (!stored && !next.length)) return;
+  const put = await asApp().requestJira(path, { method: 'PUT', headers: JSON_HEADERS, body: JSON.stringify(value) });
   if (!put.ok) throw new Error(`jira ${put.status}: ${await put.text()}`);
 }
 
 /** The issue's linked, scored pages. */
-export const publishDocs = (issueKey: string, pageId: string, entry: DocEntry | null) => publishEntry(DOCS_PROP, issueKey, pageId, entry);
+export const publishDocs = (issueKey: string, pageId: string, entry: DocEntry | null) =>
+  publishEntry(DOCS_PROP, issueKey, pageId, entry, (pages) => (pages.length ? { minTrust: Math.min(...pages.map((p) => p.trustScore)) } : {}));
 
 const STALE_PROP = 'verity-stale-docs';
 /** A page edited before this finished issue that still states something the issue changed. */
