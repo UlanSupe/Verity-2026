@@ -20,7 +20,7 @@ Atlassian site.
    `forge install -s <your-site>.atlassian.net -p jira -e development`
 6. Open any Confluence page and click the **Verity** badge under the title. Allow access when asked (each user
    consents once, because Verity reads as the user to respect page permissions).
-7. Load the demo data: Confluence **Settings → Verity settings → Load demo space** (Confluence admins only). It
+7. Load the demo data: Confluence **Settings → Verity settings → Load demo data** (Confluence admins only). It
    creates the space `PAYDEMO` and the Jira project `PAY` with planted problems, then scans.
 8. Rovo: open Rovo chat, pick the **Verity** agent, ask "What port does the notifications service use?".
 9. MCP (optional): an admin enables the Verity tools under **Admin → Connected apps → Verity**, then follow
