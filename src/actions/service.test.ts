@@ -166,3 +166,11 @@ describe('one fix task per page', () => {
     expect(t.fixKeys).toEqual([['1', 'PAY-500']]);
   });
 });
+
+describe('replacement pages', () => {
+  it('only Confluence pages can replace a page, or be replaced', async () => {
+    const t = deps({ editors: { '1': ['editor'], 'jira:PAY-4': ['editor'] }, visible: ['1', 'jira:PAY-4'] });
+    await expect(markSuperseded('1', 'jira:PAY-4', 'editor', t.d)).rejects.toThrow('Only Confluence pages can replace a page');
+    await expect(markSuperseded('jira:PAY-4', '1', 'editor', t.d)).rejects.toThrow('Only Confluence pages can replace a page');
+  });
+});

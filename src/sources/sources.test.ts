@@ -163,3 +163,33 @@ describe('canBrowse', () => {
     spy.mockRestore();
   });
 });
+
+describe('Jira fact source edge cases', () => {
+  it('doneIssueKeys: newest first, follows nextPageToken, stops at 500 keys', async () => {
+    const api = await import('@forge/api');
+    const bodies: any[] = [];
+    let page = 0;
+    const spy = vi.spyOn(api, 'asApp').mockReturnValue({ requestJira: async (_u: string, init: { body: string }) => {
+      bodies.push(JSON.parse(init.body));
+      page++;
+      return { ok: true, status: 200, json: async () => ({
+        issues: Array.from({ length: 100 }, (_, i) => ({ key: `PAY-${page * 1000 + i}` })), nextPageToken: `t${page}`,
+      }) };
+    } } as any);
+    const keys = await doneIssueKeys(null);
+    spy.mockRestore();
+    expect(bodies[0].jql).toMatch(/ORDER BY resolved DESC$/);
+    expect(bodies[0].nextPageToken).toBeUndefined();
+    expect(bodies[1].nextPageToken).toBe('t1');
+    expect(keys).toHaveLength(500);
+    expect(bodies).toHaveLength(5);
+  });
+
+  it('getIssueForFacts: no resolution date → the last update stands in', async () => {
+    routes.app.set(/issue\/PAY-21\b/, { status: 200, body: {
+      key: 'PAY-21', self: 'https://x.atlassian.net/rest/api/3/issue/10021',
+      fields: { summary: 'Move', status: { statusCategory: { key: 'done' } }, resolution: null, updated: '2026-11-25T00:00:00.000+0000' },
+    } });
+    expect((await getIssueForFacts('PAY-21'))!.resolvedAt).toEqual(new Date('2026-11-25T00:00:00.000Z'));
+  });
+});

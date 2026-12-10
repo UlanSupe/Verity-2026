@@ -32,3 +32,12 @@ describe('adfToStorage', () => {
     expect(adfToStorage({ type: 'doc', content: [{ type: 'panel', content: [{ type: 'paragraph', content: [text('a')] }] }] })).toBe('<p>a</p>');
   });
 });
+
+describe('line breaks', () => {
+  it('each line of a paragraph split by hard breaks is its own label line', () => {
+    const d = { type: 'doc', content: [{ type: 'paragraph', content: [text('Port: 7204'), { type: 'hardBreak' }, text('Host: fx.internal')] }] };
+    const lines = parsePage(adfToStorage(d)).labelLines;
+    expect(lines).toContainEqual(expect.objectContaining({ label: 'Port', value: '7204' }));
+    expect(lines).toContainEqual(expect.objectContaining({ label: 'Host', value: 'fx.internal' }));
+  });
+});

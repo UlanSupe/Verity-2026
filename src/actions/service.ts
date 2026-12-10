@@ -45,6 +45,7 @@ export async function verifyPage(pageId: string, accountId: string, deps: Servic
 
 export async function markSuperseded(pageId: string, byPageId: string, accountId: string, deps: ServiceDeps): Promise<void> {
   if (pageId === byPageId) throw new Error('A page cannot replace itself');
+  if (pageId.startsWith('jira:') || byPageId.startsWith('jira:')) throw new Error('Only Confluence pages can replace a page');
   await editablePage(pageId, accountId, deps);
   // The replacement is named to everyone who can open it: the marker must be able to open it too.
   if (!(await deps.visiblePageIds([byPageId])).has(byPageId)) throw new NotFound(`Page ${byPageId} not found`);

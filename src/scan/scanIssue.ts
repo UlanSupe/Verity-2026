@@ -21,6 +21,7 @@ async function withdraw(deps: IssueScanDeps, key: string, pageIds: string[]): Pr
     await deps.publishStaleDocs(key, p, null).catch((err) => console.warn(`verity: withdrawing ${p} from ${key} failed`, err));
 }
 
+const MAX_AGE_MS = 90 * 86_400_000;
 const otherSide = (id: string, c: { pageA: string; pageB: string }) => (c.pageA === id ? c.pageB : c.pageA);
 
 /**
@@ -33,6 +34,7 @@ export async function scanIssue(id: string, deps: IssueScanDeps, now = new Date(
   if (!issue) return; // Jira unreachable: keep what is stored rather than wipe every issue.
   const mapped = Object.values(settings.projectBySpace);
   const counts = !issue.gone && issue.done && !isAbandoned(issue.resolution ?? null)
+    && (!issue.resolvedAt || now.getTime() - issue.resolvedAt.getTime() <= MAX_AGE_MS) // same window as the sweep's JQL
     && (!mapped.length || mapped.includes(issue.project ?? ''));
   if (!counts) {
     const dependents = await deps.db.removePage(id);

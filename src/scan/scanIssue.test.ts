@@ -113,3 +113,12 @@ describe('scanIssue', () => {
     expect(f.enqueued).toEqual([]);
   });
 });
+
+describe('scanIssue age', () => {
+  it('an issue resolved more than 90 days ago no longer counts', async () => {
+    const f = fakeDeps({ ...doneIssue, resolvedAt: new Date(NOW.getTime() - 91 * 86_400_000) });
+    await scanIssue('jira:PAY-20', f.deps, NOW);
+    expect(f.removed).toEqual(['jira:PAY-20']);
+    expect(f.metas).toEqual([]);
+  });
+});

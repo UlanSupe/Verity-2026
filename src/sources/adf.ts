@@ -21,6 +21,12 @@ function render(n: Node): string {
     return `<h${level}>${inner}</h${level}>`;
   }
   if (n.type === 'table') return `<table><tbody>${inner}</tbody></table>`;
+  // Lines split by hard breaks are separate lines to the extractor, which reads one label line per paragraph.
+  if (n.type === 'paragraph' && n.content?.some((c) => c.type === 'hardBreak')) {
+    const runs: Node[][] = [[]];
+    for (const c of n.content) if (c.type === 'hardBreak') runs.push([]); else runs[runs.length - 1].push(c);
+    return runs.map((r) => `<p>${r.map(render).join('')}</p>`).join('');
+  }
   const tag = TAGS[n.type ?? ''];
   return tag ? `<${tag}>${inner}</${tag}>` : inner;
 }
