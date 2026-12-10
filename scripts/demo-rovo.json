@@ -1,0 +1,10 @@
+{
+  "recorded": "2026-12-09, live demo site (docs/eval/results-2026-12-09.md)",
+  "rows": [
+    {
+      "question": "What port does the notifications service use?",
+      "plain": "7120 as the \"direct service port\" and 7220 as the \"mesh gateway port\" (explains the conflict away; 7120 is stale)",
+      "verity": "7220. Names the conflict: Platform changes — November (90, trusted) vs Notifications Service (65, warn); offers a fix task for the stale page"
+    }
+  ]
+}

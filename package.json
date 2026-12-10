@@ -6,7 +6,9 @@
   "description": "Verified context for people and agents (Atlassian Forge app)",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "demo:build": "node scripts/demo-site.ts",
+    "demo:check": "node scripts/demo-site.ts --check"
   },
   "dependencies": {
     "@forge/api": "^8.5.1",
