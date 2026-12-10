@@ -25,8 +25,8 @@ Levels:
 | C-15 | No data leaves Atlassian: the manifest declares no external egress and Verity makes no LLM calls | tested (manifest) | `manifest.yml` has no `permissions.external`; [PRIVACY.md](PRIVACY.md) |
 | C-16 | "Load demo data" in Verity settings creates the demo space and Jira project on any site, as the signed-in admin | live 2026-12-09; tested | [results-2026-12-09-edge.md](docs/eval/results-2026-12-09-edge.md); `src/demo/demo.test.ts` |
 | C-17 | Teamwork Graph links between pages and issues are read when available | tested | `src/sources/twg.ts`, `src/actions/readModel.test.ts`; Teamwork Graph is off on the demo site, so **not verified live** |
-| C-18 | Production install link and Marketplace listing | not verified | Not deployed to production yet |
-| C-19 | Eligible for Runs on Atlassian | live 2026-12-10 (development) | `forge deploy` reports version 7.14.0 eligible; production not deployed yet |
+| C-18 | Production install link | live 2026-12-10 | Version 2.0.0 deployed to production; the link in [README.md](README.md) opens the install page for Confluence and Jira. Marketplace listing: **not done** |
+| C-19 | Eligible for Runs on Atlassian | live 2026-12-10 (production) | `forge deploy -e production` reports version 2.0.0 eligible (development 7.14.0 too) |
 | C-20 | JQL finds issues by Verity data: `verityStaleDocs`, `verityMinTrust`, `verityDocs` | live 2026-12-10; tested | On the demo site `verityStaleDocs > 0` returned PAY-4, `verityMinTrust < 50` returned PAY-1; `src/sources/sources.test.ts`, `manifest.yml` (`jira:entityProperty`) |
 
 ## Known limits
