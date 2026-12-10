@@ -4,7 +4,7 @@ import { hiddenSides, redactConflicts } from '../access/visibility';
 import { pageTrust } from '../actions/readModel';
 import { readableSignals } from '../access/visibility';
 import { readDeps, serviceDeps } from '../actions/rovo';
-import { createFixTask, markSuperseded, recordVerdict, saveSettings, verifyPage } from '../actions/service';
+import { createFixTask, markSuperseded, readSettings, recordVerdict, saveSettings, verifyPage } from '../actions/service';
 import * as db from '../data/db';
 import { loadDemo, type Call } from '../demo/demo';
 import { cloudIdOf, enqueuePages, requestSweep } from '../scan/handlers';
@@ -84,7 +84,7 @@ resolver.define('getSettings', async (req: Req & { context: { moduleKey?: string
   // The space list and mappings are admin data: only the admin settings page reads them.
   if (req.context.moduleKey !== 'verity-settings') throw new Error('Settings can only be read from Verity settings');
   await db.migrate();
-  return { settings: await db.getSettings(), spaces: await confluence.listSpaceKeys() };
+  return readSettings(serviceDeps(cloudIdOf(req.context)), () => confluence.listSpaceKeys());
 });
 
 resolver.define('saveSettings', async (req: Req & { context: { moduleKey?: string } }) => {

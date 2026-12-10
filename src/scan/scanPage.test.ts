@@ -289,6 +289,14 @@ describe('fix task loop', () => {
     expect(f.signals.get('5')!.find((s) => s.kind === 'stale-verification')!.message).toBe('Verified version 3 by a person; edited since (now version 4)');
   });
 
+  it('a person who verified after the task closed keeps their newer verification', async () => {
+    const f = withFixTask({ pages: { '5': plain }, issues: { 'PAY-12': { done: true, resolution: 'Done', resolvedAt: daysAgo(5), assigneeId: 'acc-1' } } });
+    f.rows.set('5', { ...f.rows.get('5')!, verifiedBy: 'acc-2', verifiedAt: daysAgo(1), verifiedVersion: 3 });
+    await scanPage('5', f.deps, NOW);
+    expect(f.verified).toEqual([]);
+    expect(f.fixKeys).toEqual([['5', null]]);
+  });
+
   it('an edit after closing that is the first scan does not get verified', async () => {
     const f = withFixTask({ pages: { '5': { ...plain, version: 4, lastModified: NOW } }, issues: { 'PAY-12': { done: true, resolution: 'Done', resolvedAt: daysAgo(1), assigneeId: 'acc-1' } } });
     await scanPage('5', f.deps, NOW);

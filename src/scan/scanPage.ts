@@ -82,9 +82,11 @@ export async function scanPage(pageId: string, deps: ScanDeps, now = new Date())
   if (fixKey && fix) {
     if (fix.exists && !fix.done) openFixTask = fixKey;
     else {
-      if (fix.exists && !isAbandoned(fix.resolution)) {
+      const at = fix.resolvedAt ?? now;
+      // A person's own verification made after the task closed is newer evidence: it stays.
+      const newerByHand = !!stored?.verifiedAt && stored.verifiedAt > at;
+      if (fix.exists && !isAbandoned(fix.resolution) && !newerByHand) {
         const by = fix.assigneeId ?? `fix:${fixKey}`;
-        const at = fix.resolvedAt ?? now;
         // Edited after the task closed: the person reviewed the version before that edit, not this one.
         const reviewed = version != null && page.lastModified > at ? version - 1 : version;
         verification = { verifiedAt: at, verifiedBy: by, verifiedVersion: reviewed };

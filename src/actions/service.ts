@@ -77,7 +77,9 @@ export async function createFixTask(pageId: string, accountId: string, projectKe
   const row = await editablePage(pageId, accountId, deps);
   // One fix task per page: while the last one is open, it is the answer.
   if (row.fixTaskKey) {
-    const [open] = (await deps.getIssues([row.fixTaskKey])) ?? [];
+    const found = await deps.getIssues([row.fixTaskKey]);
+    if (!found) throw new Error(`Fix task ${row.fixTaskKey} could not be checked in Jira; try again`);
+    const [open] = found;
     if (open?.exists && !open.done) {
       const openProject = open.key.slice(0, open.key.lastIndexOf('-'));
       // Named only to someone who could have created it: the key and its status are Jira data.
@@ -113,6 +115,12 @@ export async function createFixTask(pageId: string, accountId: string, projectKe
   await deps.db.setFixTask(pageId, issue.key);
   // Called from Rovo or MCP, Jira answers through the API gateway: the page's own site is the link people can open.
   return { key: issue.key, url: browseUrl(row.url, issue.key) };
+}
+
+/** Settings and the space list are admin data. */
+export async function readSettings(deps: ServiceDeps, listSpaceKeys: () => Promise<string[]>) {
+  if (!(await deps.isAdmin())) throw new Forbidden('Confluence admin permission');
+  return { settings: await deps.db.getSettings(), spaces: await listSpaceKeys() };
 }
 
 /** Settings are for Confluence admins; the input is cleaned before it is stored. */

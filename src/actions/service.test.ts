@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@forge/sql', () => ({ sql: {}, migrationRunner: {} }));
 vi.mock('@forge/api', () => ({ asApp: vi.fn(), asUser: vi.fn(), route: vi.fn(), assumeTrustedRoute: vi.fn() }));
-const { recordVerdict, createFixTask, defaultProject, verifyPage, markSuperseded, saveSettings } = await import('./service');
+const { recordVerdict, createFixTask, defaultProject, verifyPage, markSuperseded, saveSettings, readSettings } = await import('./service');
 type ServiceDeps = import('./service').ServiceDeps;
 type PageRow = import('../data/db').PageRow;
 
@@ -120,6 +120,11 @@ describe('service', () => {
     expect(t.created).toEqual([]);
   });
 
+  it('readSettings is for Confluence admins only', async () => {
+    await expect(readSettings(deps({}).d, async () => ['PAY'])).rejects.toThrow('Forbidden');
+    expect((await readSettings(deps({ admin: true }).d, async () => ['PAY'])).spaces).toEqual(['PAY']);
+  });
+
   it('saveSettings is for Confluence admins only, and cleans the input', async () => {
     const t = deps();
     await expect(saveSettings({ spaces: 'all', projectBySpace: {}, verificationDays: 90, driftDays: 14 }, t.d)).rejects.toThrow('Forbidden');
@@ -145,6 +150,12 @@ describe('one fix task per page', () => {
   it('an open fix task is returned instead of creating a second one', async () => {
     const t = deps({ ...editor, fixTaskKey: 'PAY-12', fixIssue: { done: false } });
     expect(await createFixTask('1', 'editor', undefined, t.d)).toEqual({ key: 'PAY-12', url: 'https://x/browse/PAY-12', existing: true });
+    expect(t.created).toHaveLength(0);
+  });
+
+  it('no second fix task while the stored one cannot be checked', async () => {
+    const t = deps({ ...editor, fixTaskKey: 'PAY-12', fixIssue: null });
+    await expect(createFixTask('1', 'editor', undefined, t.d)).rejects.toThrow(/could not be checked/);
     expect(t.created).toHaveLength(0);
   });
 
