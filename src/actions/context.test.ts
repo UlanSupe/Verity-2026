@@ -118,6 +118,13 @@ describe('withheld pages', () => {
     expect(r.find((x) => x.pageId === 'faq')!.verdict).toBe('DONT_USE');
     expect(r.find((x) => x.pageId === 'ok')!.verdict).toBe('USE');
   });
+
+  it('an agent is told when linked Jira issues could not be checked (the reason for CAUTION)', () => {
+    const p = { pageId: 'p', title: 'Runbook', url: '/p/p', excerpt: 'payments-api port 9090' };
+    const unchecked = { kind: 'jira-unchecked' as const, weight: 0, message: 'Linked Jira issues could not be checked', evidence: {} };
+    const [r] = rankResults([p], { p: row('p', 100, 'warn') }, { p: [unchecked] }, { port: 1 });
+    expect(r.warnings).toContain('Linked Jira issues could not be checked');
+  });
 });
 
 describe('accountIdOf', () => {

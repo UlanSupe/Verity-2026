@@ -54,8 +54,8 @@ describe('trust score', () => {
     expect(kinds(ev({ lastModified: daysAgo(40), linkedIssues: [issue(27)] }))).not.toContain('drift'); // 13d after
   });
 
-  it('linkedIssues null (Jira unavailable) → no issue signals; exists=false → dead-reference -5', () => {
-    expect(kinds(ev({ linkedIssues: null }))).toEqual(['stale-verification']);
+  it('linkedIssues null (Jira unavailable) → only jira-unchecked among issue signals; exists=false → dead-reference -5', () => {
+    expect(kinds(ev({ linkedIssues: null }))).toEqual(['jira-unchecked', 'stale-verification']);
     expect(weightOf(ev({ linkedIssues: [{ key: 'PAY-999', exists: false, resolution: null, updated: null }] }), 'dead-reference')).toBe(-5);
   });
 
@@ -123,5 +123,26 @@ describe('verdict for agents', () => {
     expect(answerVerdict(['DONT_USE', 'CAUTION'])).toBe('CAUTION');
     expect(answerVerdict(['USE', 'CAUTION'])).toBe('USE');
     expect(answerVerdict([])).toBe('DONT_USE');
+  });
+});
+
+describe('Jira not checked', () => {
+  const unchecked = { kind: 'jira-unchecked' as const, weight: 0, message: 'Linked Jira issues could not be checked', evidence: { items: [] } };
+
+  it('linked issues that could not be fetched are said out loud, at no cost in points', () => {
+    expect(computeSignals(ev({ linkedIssues: null }), NOW, S).find((s) => s.kind === 'jira-unchecked'))
+      .toMatchObject({ weight: 0, message: 'Linked Jira issues could not be checked' });
+  });
+
+  it('a page without linked issues is not unchecked, and can still be trusted', () => {
+    const signals = computeSignals(ev({ linkedIssues: [] }), NOW, S);
+    expect(signals.some((s) => s.kind === 'jira-unchecked')).toBe(false);
+    expect(scoreFrom(signals).status).toBe('trusted');
+  });
+
+  it('caps the status at warn and never improves it', () => {
+    expect(scoreFrom([unchecked])).toEqual({ score: 100, status: 'warn' });
+    const heavy = { kind: 'superseded' as const, weight: -60, message: 'x', evidence: {} };
+    expect(scoreFrom([unchecked, heavy]).status).toBe('risk');
   });
 });

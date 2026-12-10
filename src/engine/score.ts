@@ -38,6 +38,9 @@ export function computeSignals(e: PageEvidence, now: Date, s: Settings): Signal[
     out.push(signal('superseded', WEIGHTS.superseded, ['Replaced by a newer page'], [{ pageId: e.supersededBy.pageId }]));
   }
 
+  // Unchecked evidence is no evidence: said out loud, and the page cannot be trusted on it (scoreFrom).
+  if (e.linkedIssues === null) out.push(signal('jira-unchecked', 0, ['Linked Jira issues could not be checked'], []));
+
   if (e.linkedIssues) {
     const abandoned = e.linkedIssues.filter((i) => i.exists && isAbandoned(i.resolution));
     if (abandoned.length)
@@ -85,7 +88,9 @@ export function scoreFrom(signals: Signal[]): { score: number; status: TrustStat
   const score = Math.max(0, Math.min(100, 100 + signals.reduce((sum, s) => sum + s.weight, 0)));
   // A page that tries to steer AI agents is risk whatever else speaks for it.
   if (signals.some((s) => s.kind === 'agent-instructions')) return { score, status: 'risk' };
-  return { score, status: score >= 80 ? 'trusted' : score >= 50 ? 'warn' : 'risk' };
+  const status: TrustStatus = score >= 80 ? 'trusted' : score >= 50 ? 'warn' : 'risk';
+  if (status === 'trusted' && signals.some((s) => s.kind === 'jira-unchecked')) return { score, status: 'warn' };
+  return { score, status };
 }
 
 /** An unscanned page is not known to be wrong: CAUTION. A withheld page is never handed to an agent. */

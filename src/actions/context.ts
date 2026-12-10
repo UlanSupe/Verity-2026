@@ -44,7 +44,7 @@ export function rankResults(hits: Hit[], rows: Record<string, PageRow>, signals:
         ...h,
         trustScore: r?.trustScore ?? null,
         status: r?.status ?? 'unscanned',
-        warnings: (signals[h.pageId] ?? []).filter((s) => s.weight < 0).map((s) => s.message),
+        warnings: (signals[h.pageId] ?? []).filter((s) => s.weight < 0 || s.kind === 'jira-unchecked').map((s) => s.message),
         verdict: verdictOf(r?.status ?? 'unscanned'),
         ...(replacement ? { replacedBy: { title: replacement.title, url: replacement.url } } : {}),
       };

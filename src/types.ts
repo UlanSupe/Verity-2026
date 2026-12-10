@@ -20,7 +20,8 @@ export type SignalKind =
   | 'superseded'
   | 'stale-verification'
   | 'dead-reference'
-  | 'agent-instructions';
+  | 'agent-instructions'
+  | 'jira-unchecked';
 export type Signal = { kind: SignalKind; weight: number; message: string; evidence: Record<string, unknown> };
 export type TrustStatus = 'trusted' | 'warn' | 'risk';
 /** What an agent should do with a page: answer from it, answer with a warning, or not use it. */
