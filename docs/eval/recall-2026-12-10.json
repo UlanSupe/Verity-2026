@@ -1,0 +1,910 @@
+{
+  "date": "2026-12-10",
+  "seed": 20261210,
+  "pagesInCache": 5933,
+  "pagesTried": 440,
+  "trials": 100,
+  "found": 100,
+  "trialsDetail": [
+    {
+      "title": "Projects",
+      "url": "https://cwiki.apache.org/confluence/spaces/CLOUDSTACK/pages/30150093/Projects",
+      "subject": "projects",
+      "attribute": "comments",
+      "from": "https://issues.apache.org/jira/browse/CLOUDSTACK-95",
+      "to": "https://issues.apache.org/jira/browse/CLOUDSTACK-96",
+      "found": true
+    },
+    {
+      "title": "Setup Maven",
+      "url": "https://cwiki.apache.org/confluence/spaces/WICKET/pages/4063257/Setup+Maven",
+      "subject": "setup maven",
+      "attribute": "path",
+      "from": "\"/usr/local/bin/apache-maven-2.2.1/bin:...\"",
+      "to": "\"/usr/local/bin/apache-maven-2.2.2/bin:...\"",
+      "found": true
+    },
+    {
+      "title": "Required Docs",
+      "url": "https://cwiki.apache.org/confluence/spaces/IGNITE/pages/89071966/Required+Docs",
+      "subject": "required docs / node.js thin client",
+      "attribute": "document on",
+      "from": "https://apacheignite.readme.io/docs",
+      "to": "https://apacheignite.readme.io/docs-new",
+      "found": true
+    },
+    {
+      "title": "AIP-76 Asset Partitions",
+      "url": "https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/311626969/AIP-76+Asset+Partitions",
+      "subject": "aip-76 asset partitions",
+      "attribute": "vote result thread",
+      "from": "https://lists.apache.org/thread/b5w8d42w8z0yyl37x2sk8r6wb7kygjpy",
+      "to": "https://lists.apache.org/thread/b5w8d42w8z0yyl37x2sk8r6wb8kygjpy",
+      "found": true
+    },
+    {
+      "title": "Nagios",
+      "url": "https://cwiki.apache.org/confluence/spaces/CAMEL/pages/12321565/Nagios",
+      "subject": "nagios / timeout",
+      "attribute": "default value",
+      "from": "5000",
+      "to": "5001",
+      "found": true
+    },
+    {
+      "title": "HudsonBuildServer",
+      "url": "https://cwiki.apache.org/confluence/spaces/HADOOP2/pages/120730146/HudsonBuildServer",
+      "subject": "hudsonbuildserver",
+      "attribute": "this page has moved",
+      "from": "http://wiki.apache.org/general/Hudson",
+      "to": "http://wiki.apache.org/general/Hudson-new",
+      "found": true
+    },
+    {
+      "title": "FLIP-8: Rescalable Non-Partitioned State",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/65865340/FLIP-8+Rescalable+Non-Partitioned+State",
+      "subject": "flip-8: rescalable non-partitioned state",
+      "attribute": "release",
+      "from": "1.2",
+      "to": "1.3",
+      "found": true
+    },
+    {
+      "title": "AIP-8 Split Providers into Separate Packages for Airflow 2.0",
+      "url": "https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/100827303/AIP-8+Split+Providers+into+Separate+Packages+for+Airflow+2.0",
+      "subject": "aip-8 split providers into separate packages for airflow 2.0",
+      "attribute": "in release",
+      "from": "2.0.0",
+      "to": "2.0.1",
+      "found": true
+    },
+    {
+      "title": "FLIP-362: Support minimum resource limitation",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/263428635/FLIP-362+Support+minimum+resource+limitation",
+      "subject": "flip-362: support minimum resource limitation",
+      "attribute": "release",
+      "from": "1.19",
+      "to": "1.10",
+      "found": true
+    },
+    {
+      "title": "HadoopContributorsMeeting20100528",
+      "url": "https://cwiki.apache.org/confluence/spaces/HADOOP2/pages/120729972/HadoopContributorsMeeting20100528",
+      "subject": "hadoopcontributorsmeeting20100528",
+      "attribute": "slides from the meeting",
+      "from": "http://www.slideshare.net/cloudera/hadoop-contributors-meeting-ii",
+      "to": "http://www.slideshare.net/cloudera/hadoop-contributors-meeting-ii-new",
+      "found": true
+    },
+    {
+      "title": "CXF 3.0.3 Release Notes",
+      "url": "https://cwiki.apache.org/confluence/spaces/CXF/pages/50234471/CXF+3.0.3+Release+Notes",
+      "subject": "cxf 3.0.3 release notes / cxf 3.0.3 release notes / binary distribution",
+      "attribute": "file",
+      "from": "apache-cxf-3.0.3.tar.gz",
+      "to": "apache-cxf-3.0.4.tar.gz",
+      "found": true
+    },
+    {
+      "title": "FLIP-186: Refactor DataStreamUtils#reinterpretAsKeyedStream",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/184617636/FLIP-186+Refactor+DataStreamUtils+reinterpretAsKeyedStream",
+      "subject": "flip-186: refactor datastreamutils#reinterpretaskeyedstream",
+      "attribute": "discussion thread",
+      "from": "https://lists.apache.org/thread/m8c3p8n7r7cb14n56yq90c6toff0wx40",
+      "to": "https://lists.apache.org/thread/m8c3p8n7r7cb14n56yq90c6toff0wx41",
+      "found": true
+    },
+    {
+      "title": "Meeting Notes",
+      "url": "https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/158871451/Meeting+Notes",
+      "subject": "meeting notes",
+      "attribute": "beta",
+      "from": "https://github.com/apache/airflow/milestone/10",
+      "to": "https://github.com/apache/airflow/milestone/11",
+      "found": true
+    },
+    {
+      "title": "Apache Ignite 2.15",
+      "url": "https://cwiki.apache.org/confluence/spaces/IGNITE/pages/252512850/Apache+Ignite+2.15",
+      "subject": "apache ignite 2.15 / putbenchmark",
+      "attribute": "2.14.0",
+      "from": "0.70",
+      "to": "1.31",
+      "found": true
+    },
+    {
+      "title": "CXF 3.1.7 Release Notes",
+      "url": "https://cwiki.apache.org/confluence/spaces/CXF/pages/65864876/CXF+3.1.7+Release+Notes",
+      "subject": "cxf 3.1.7 release notes / cxf 3.1.7 release notes / binary distribution",
+      "attribute": "file",
+      "from": "apache-cxf-3.1.7.tar.gz",
+      "to": "apache-cxf-3.1.8.tar.gz",
+      "found": true
+    },
+    {
+      "title": "FLIP-12: Asynchronous I/O Design and Implementation",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/65870673/FLIP-12+Asynchronous+I+O+Design+and+Implementation",
+      "subject": "flip-12: asynchronous i/o design and implementation",
+      "attribute": "release",
+      "from": "1.2",
+      "to": "1.3",
+      "found": true
+    },
+    {
+      "title": "CloudStack Meeting 9 January 2013 Minutes",
+      "url": "https://cwiki.apache.org/confluence/spaces/CLOUDSTACK/pages/30748189/CloudStack+Meeting+9+January+2013+Minutes",
+      "subject": "cloudstack meeting 9 january 2013 minutes",
+      "attribute": "_`meetbot",
+      "from": "http://wiki.debian.org/MeetBot",
+      "to": "http://wiki.debian.org/MeetBot-new",
+      "found": true
+    },
+    {
+      "title": "FLIP-187: Adaptive Batch Scheduler",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/191334984/FLIP-187+Adaptive+Batch+Scheduler",
+      "subject": "flip-187: adaptive batch scheduler",
+      "attribute": "release",
+      "from": "1.15",
+      "to": "1.16",
+      "found": true
+    },
+    {
+      "title": "Automated Kerberizaton - 2.4.0",
+      "url": "https://cwiki.apache.org/confluence/spaces/AMBARI/pages/65868249/Automated+Kerberizaton+-+2.4.0",
+      "subject": "automated kerberizaton - 2.4.0 / admin_server_host",
+      "attribute": "example",
+      "from": "kadmin.example.com",
+      "to": "kadmin.example.com-new",
+      "found": true
+    },
+    {
+      "title": "ShawnHeisey",
+      "url": "https://cwiki.apache.org/confluence/spaces/SOLR/pages/120723174/ShawnHeisey",
+      "subject": "shawnheisey",
+      "attribute": "solr_heap",
+      "from": "\"1g\"",
+      "to": "\"2g\"",
+      "found": true
+    },
+    {
+      "title": "CloudStack Meeting 31 October 2012 Minutes",
+      "url": "https://cwiki.apache.org/confluence/spaces/CLOUDSTACK/pages/30740909/CloudStack+Meeting+31+October+2012+Minutes",
+      "subject": "cloudstack meeting 31 october 2012 minutes",
+      "attribute": "_`meetbot",
+      "from": "http://wiki.debian.org/MeetBot",
+      "to": "http://wiki.debian.org/MeetBot-new",
+      "found": true
+    },
+    {
+      "title": "AIP-48 Data Dependency Management and Data Driven Scheduling",
+      "url": "https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/199535306/AIP-48+Data+Dependency+Management+and+Data+Driven+Scheduling",
+      "subject": "aip-48 data dependency management and data driven scheduling",
+      "attribute": "in release",
+      "from": "2.4.0",
+      "to": "2.4.1",
+      "found": true
+    },
+    {
+      "title": "KIP-91 Provide Intuitive User Timeouts in The Producer",
+      "url": "https://cwiki.apache.org/confluence/spaces/KAFKA/pages/66851583/KIP-91+Provide+Intuitive+User+Timeouts+in+The+Producer",
+      "subject": "kip-91 provide intuitive user timeouts in the producer",
+      "attribute": "release",
+      "from": "2.1.0",
+      "to": "2.1.1",
+      "found": true
+    },
+    {
+      "title": "Unit Test Reports",
+      "url": "https://cwiki.apache.org/confluence/spaces/AMBARI/pages/47383380/Unit+Test+Reports",
+      "subject": "branch-2.2",
+      "attribute": "unit test report url",
+      "from": "https://builds.apache.org/job/Ambari-branch-2.2/",
+      "to": "https://builds.apache.org/job/Ambari-branch-2.3/",
+      "found": true
+    },
+    {
+      "title": "FLIP-31: Pluggable Shuffle Service",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/100829260/FLIP-31+Pluggable+Shuffle+Service",
+      "subject": "flip-31: pluggable shuffle service",
+      "attribute": "discussion thread",
+      "from": "https://lists.apache.org/thread/wkogrk9tt2bznhnj6p0slltr09dhyho5",
+      "to": "https://lists.apache.org/thread/wkogrk9tt2bznhnj6p0slltr09dhyho6",
+      "found": true
+    },
+    {
+      "title": "KIP-74: Add Fetch Response Size Limit in Bytes",
+      "url": "https://cwiki.apache.org/confluence/spaces/KAFKA/pages/65864887/KIP-74+Add+Fetch+Response+Size+Limit+in+Bytes",
+      "subject": "kip-74: add fetch response size limit in bytes",
+      "attribute": "released",
+      "from": "0.10.1.0",
+      "to": "0.10.1.1",
+      "found": true
+    },
+    {
+      "title": "Apache Ignite Home",
+      "url": "https://cwiki.apache.org/confluence/spaces/IGNITE/pages/55151381/Apache+Ignite+Home",
+      "subject": "apache ignite home",
+      "attribute": "teamcity (ci",
+      "from": "http://ci.ignite.apache.org",
+      "to": "http://ci.ignite.apache.org-new",
+      "found": true
+    },
+    {
+      "title": "Camel 1.3.0 Release",
+      "url": "https://cwiki.apache.org/confluence/spaces/CAMEL/pages/81385/Camel+1.3.0+Release",
+      "subject": "camel 1.3.0 release / camel 1.3.0 release / windows distribution",
+      "attribute": "pgp signature file of download",
+      "from": "apache-camel-1.3.0.zip.asc",
+      "to": "apache-camel-1.3.1.zip.asc",
+      "found": true
+    },
+    {
+      "title": "FLIP-247: Bulk fetch of table and column statistics for given partitions",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/217389749/FLIP-247+Bulk+fetch+of+table+and+column+statistics+for+given+partitions",
+      "subject": "flip-247: bulk fetch of table and column statistics for given partitions",
+      "attribute": "discussion thread",
+      "from": "https://lists.apache.org/thread/sgd36d8s8crc822xt57jxvb6m1k6t07o",
+      "to": "https://lists.apache.org/thread/sgd36d8s8crc822xt57jxvb6m1k6t08o",
+      "found": true
+    },
+    {
+      "title": "Apache CXF 2.1.8 Release Notes",
+      "url": "https://cwiki.apache.org/confluence/spaces/CXF/pages/5965398/Apache+CXF+2.1.8+Release+Notes",
+      "subject": "apache cxf 2.1.8 release notes / apache cxf 2.1.8 release notes / binary distribution",
+      "attribute": "file",
+      "from": "apache-cxf-2.1.8.tar.gz",
+      "to": "apache-cxf-2.1.9.tar.gz",
+      "found": true
+    },
+    {
+      "title": "FLIP-334 : Decoupling autoscaler and kubernetes and support the Standalone Autoscaler",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/263424711/FLIP-334+Decoupling+autoscaler+and+kubernetes+and+support+the+Standalone+Autoscaler",
+      "subject": "flip-334 : decoupling autoscaler and kubernetes and support the standalone autoscaler",
+      "attribute": "discussion thread",
+      "from": "https://lists.apache.org/thread/kmm03gls1vw4x6vk1ypr9ny9q9522495",
+      "to": "https://lists.apache.org/thread/kmm03gls1vw4x6vk1ypr9ny9q9522496",
+      "found": true
+    },
+    {
+      "title": "FLIP-220: Binary Sorted State",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/210079582/FLIP-220+Binary+Sorted+State",
+      "subject": "flip-220: binary sorted state",
+      "attribute": "discussion thread",
+      "from": "https://lists.apache.org/thread/lbdpr1cjt9ddrotowmzzk4lv787b3t5z",
+      "to": "https://lists.apache.org/thread/lbdpr1cjt9ddrotowmzzk4lv787b3t6z",
+      "found": true
+    },
+    {
+      "title": "Apache CXF 2.3.7 Release Notes",
+      "url": "https://cwiki.apache.org/confluence/spaces/CXF/pages/27828682/Apache+CXF+2.3.7+Release+Notes",
+      "subject": "apache cxf 2.3.7 release notes / apache cxf 2.3.7 release notes / source distribution",
+      "attribute": "file",
+      "from": "apache-cxf-2.3.7-src.tar.gz",
+      "to": "apache-cxf-2.3.8-src.tar.gz",
+      "found": true
+    },
+    {
+      "title": "CXF 2.4.5 Release Notes",
+      "url": "https://cwiki.apache.org/confluence/spaces/CXF/pages/27834019/CXF+2.4.5+Release+Notes",
+      "subject": "cxf 2.4.5 release notes / cxf 2.4.5 release notes / binary distribution",
+      "attribute": "md5",
+      "from": "apache-cxf-2.4.5.tar.gz.md5",
+      "to": "apache-cxf-2.4.5.tar.gz.md6",
+      "found": true
+    },
+    {
+      "title": "Using Git with Sling",
+      "url": "https://cwiki.apache.org/confluence/spaces/SLING/pages/75957583/Using+Git+with+Sling",
+      "subject": "using git with sling",
+      "attribute": "reference",
+      "from": "https://help.github.com/en/articles/splitting-a-subfolder-out-into-a-new-repository",
+      "to": "https://help.github.com/en/articles/splitting-a-subfolder-out-into-a-new-repository-new",
+      "found": true
+    },
+    {
+      "title": "Coding Guidelines",
+      "url": "https://cwiki.apache.org/confluence/spaces/IGNITE/pages/57901455/Coding+Guidelines",
+      "subject": "coding guidelines / between class members (fields, methods, initializers",
+      "attribute": "number of empty lines required",
+      "from": "1",
+      "to": "2",
+      "found": true
+    },
+    {
+      "title": "FLIP-36: Support Interactive Programming in Flink",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/103094258/FLIP-36+Support+Interactive+Programming+in+Flink",
+      "subject": "flip-36: support interactive programming in flink",
+      "attribute": "discussion thread",
+      "from": "https://lists.apache.org/thread/h5vno23bf6x8omz5rcssl7rjm9byqz1s",
+      "to": "https://lists.apache.org/thread/h5vno23bf6x8omz5rcssl7rjm9byqz2s",
+      "found": true
+    },
+    {
+      "title": "KIP-25 - System test improvements",
+      "url": "https://cwiki.apache.org/confluence/spaces/KAFKA/pages/57903177/KIP-25+-+System+test+improvements",
+      "subject": "kip-25 - system test improvements",
+      "attribute": "released",
+      "from": "0.8.3",
+      "to": "0.8.4",
+      "found": true
+    },
+    {
+      "title": "Creating a Flink ML Release",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/199529032/Creating+a+Flink+ML+Release",
+      "subject": "creating a flink ml release",
+      "attribute": "short_release_version",
+      "from": "\"2.0\"",
+      "to": "\"2.1\"",
+      "found": true
+    },
+    {
+      "title": "CXF 3.0.4 Release Notes",
+      "url": "https://cwiki.apache.org/confluence/spaces/CXF/pages/51811534/CXF+3.0.4+Release+Notes",
+      "subject": "cxf 3.0.4 release notes / cxf 3.0.4 release notes / binary distribution",
+      "attribute": "file",
+      "from": "apache-cxf-3.0.4.tar.gz",
+      "to": "apache-cxf-3.0.5.tar.gz",
+      "found": true
+    },
+    {
+      "title": "IEP-102: Data Streamer",
+      "url": "https://cwiki.apache.org/confluence/spaces/IGNITE/pages/255070857/IEP-102+Data+Streamer",
+      "subject": "iep-102: data streamer",
+      "attribute": "devlist",
+      "from": "https://lists.apache.org/thread/lbxrv99yo8l92ctxs4ryfk87hl2xqmpl",
+      "to": "https://lists.apache.org/thread/lbxrv99yo8l92ctxs4ryfk87hl3xqmpl",
+      "found": true
+    },
+    {
+      "title": "AIP-66: DAG Bundles & Parsing",
+      "url": "https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/294816356/AIP-66+DAG+Bundles+Parsing",
+      "subject": "aip-66: dag bundles & parsing",
+      "attribute": "vote thread",
+      "from": "https://lists.apache.org/thread/6ngsm0vtkt7l1r1vpvfoc14mfl5w74dl",
+      "to": "https://lists.apache.org/thread/6ngsm0vtkt7l1r1vpvfoc14mfl5w75dl",
+      "found": true
+    },
+    {
+      "title": "FLIP-185: Shorter heartbeat timeout and interval default values",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/184617496/FLIP-185+Shorter+heartbeat+timeout+and+interval+default+values",
+      "subject": "flip-185: shorter heartbeat timeout and interval default values",
+      "attribute": "discussion thread",
+      "from": "https://lists.apache.org/thread/dncmbhpfy61m129qokf6fvng2opwk3dy",
+      "to": "https://lists.apache.org/thread/dncmbhpfy61m129qokf6fvng2opwk4dy",
+      "found": true
+    },
+    {
+      "title": "FLIP-40: Flink Driver",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/113709643/FLIP-40+Flink+Driver",
+      "subject": "flip-40: flink driver",
+      "attribute": "discussion thread",
+      "from": "https://lists.apache.org/thread/srd6nx1d9tmlto7m8xtlkzs3tmwhvdmd",
+      "to": "https://lists.apache.org/thread/srd6nx1d9tmlto7m8xtlkzs4tmwhvdmd",
+      "found": true
+    },
+    {
+      "title": "FLIP-208: Add RecordEvaluator to dynamically stop source based on de-serialized records",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/199530109/FLIP-208+Add+RecordEvaluator+to+dynamically+stop+source+based+on+de-serialized+records",
+      "subject": "flip-208: add recordevaluator to dynamically stop source based on de-serialized records",
+      "attribute": "discussion thread",
+      "from": "https://lists.apache.org/thread/z87m68ggzkx0s427tmrllswm4l1g7owc",
+      "to": "https://lists.apache.org/thread/z87m68ggzkx0s427tmrllswm4l1g8owc",
+      "found": true
+    },
+    {
+      "title": "Install Ambari 2.0.0 from Public Repositories",
+      "url": "https://cwiki.apache.org/confluence/spaces/AMBARI/pages/55153743/Install+Ambari+2.0.0+from+Public+Repositories",
+      "subject": "install ambari 2.0.0 from public repositories",
+      "attribute": "ubuntu 12",
+      "from": "http://public-repo-1.hortonworks.com/ambari/ubuntu12/2.x/updates/2.0.0/ambari.list",
+      "to": "http://public-repo-1.hortonworks.com/ambari/ubuntu12/2.x/updates/2.0.1/ambari.list",
+      "found": true
+    },
+    {
+      "title": "Apache CXF 2.0.12 Release Notes",
+      "url": "https://cwiki.apache.org/confluence/spaces/CXF/pages/2329625/Apache+CXF+2.0.12+Release+Notes",
+      "subject": "apache cxf 2.0.12 release notes / apache cxf 2.0.12 release notes / source distribution",
+      "attribute": "file",
+      "from": "apache-cxf-2.0.12-src.tar.gz",
+      "to": "apache-cxf-2.0.13-src.tar.gz",
+      "found": true
+    },
+    {
+      "title": "Release Process",
+      "url": "https://cwiki.apache.org/confluence/spaces/KAFKA/pages/34840886/Release+Process",
+      "subject": "release process",
+      "attribute": "apache_username",
+      "from": "<apache_username>",
+      "to": "<apache_username>-new",
+      "found": true
+    },
+    {
+      "title": "FLIP-198: Working directory for Flink processes",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/195729509/FLIP-198+Working+directory+for+Flink+processes",
+      "subject": "flip-198: working directory for flink processes",
+      "attribute": "release",
+      "from": "1.15",
+      "to": "1.16",
+      "found": true
+    },
+    {
+      "title": "CloudStack 4.0 test procedure",
+      "url": "https://cwiki.apache.org/confluence/spaces/CLOUDSTACK/pages/30737806/CloudStack+4.0+test+procedure",
+      "subject": "cloudstack 4.0 test procedure",
+      "attribute": "access web ui",
+      "from": "http://localhost:8080/client",
+      "to": "http://localhost:8081/client",
+      "found": true
+    },
+    {
+      "title": "SNMP",
+      "url": "https://cwiki.apache.org/confluence/spaces/CAMEL/pages/3474742/SNMP",
+      "subject": "snmp / timeout",
+      "attribute": "default value",
+      "from": "1500",
+      "to": "1501",
+      "found": true
+    },
+    {
+      "title": "KIP-174 - Deprecate and remove internal converter configs in WorkerConfig",
+      "url": "https://cwiki.apache.org/confluence/spaces/KAFKA/pages/71013377/KIP-174+-+Deprecate+and+remove+internal+converter+configs+in+WorkerConfig",
+      "subject": "kip-174 - deprecate and remove internal converter configs in workerconfig",
+      "attribute": "adopted",
+      "from": "2.0.0",
+      "to": "2.0.1",
+      "found": true
+    },
+    {
+      "title": "FLIP-101: Add Pending Slots Detail",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/147427129/FLIP-101+Add+Pending+Slots+Detail",
+      "subject": "flip-101: add pending slots detail",
+      "attribute": "url",
+      "from": "/jobs/:jobid/pendingslotrequest",
+      "to": "/jobs/:jobid/pendingslotrequest-new",
+      "found": true
+    },
+    {
+      "title": "AIP-72 Task Execution Interface aka Task SDK",
+      "url": "https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/311626182/AIP-72+Task+Execution+Interface+aka+Task+SDK",
+      "subject": "aip-72 task execution interface aka task sdk",
+      "attribute": "progress tracking (pr/github project/issue label",
+      "from": "https://github.com/orgs/apache/projects/405",
+      "to": "https://github.com/orgs/apache/projects/406",
+      "found": true
+    },
+    {
+      "title": "CXF 4.0.8 Release Notes",
+      "url": "https://cwiki.apache.org/confluence/spaces/CXF/pages/362056251/CXF+4.0.8+Release+Notes",
+      "subject": "cxf 4.0.8 release notes / cxf 4.0.8 release notes / source distribution",
+      "attribute": "file",
+      "from": "apache-cxf-4.0.8-src.tar.gz",
+      "to": "apache-cxf-4.0.9-src.tar.gz",
+      "found": true
+    },
+    {
+      "title": "Netty",
+      "url": "https://cwiki.apache.org/confluence/spaces/CAMEL/pages/14814487/Netty",
+      "subject": "netty / connecttimeout",
+      "attribute": "default value",
+      "from": "10000",
+      "to": "10001",
+      "found": true
+    },
+    {
+      "title": "FLIP-97: Support Scalar Vectorized Python UDF in PyFlink",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/147426314/FLIP-97+Support+Scalar+Vectorized+Python+UDF+in+PyFlink",
+      "subject": "flip-97: support scalar vectorized python udf in pyflink",
+      "attribute": "structuredtype",
+      "from": "ArrowType.Struct",
+      "to": "ArrowType.Struct-new",
+      "found": true
+    },
+    {
+      "title": "FLIP-250: Support Customized Kubernetes Schedulers Proposal",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/217390040/FLIP-250+Support+Customized+Kubernetes+Schedulers+Proposal",
+      "subject": "flip-250: support customized kubernetes schedulers proposal",
+      "attribute": "vote thread",
+      "from": "https://lists.apache.org/thread/w1tpl5cwdrj7bc8qrlp96q25y9sv5gjk",
+      "to": "https://lists.apache.org/thread/w1tpl5cwdrj7bc8qrlp96q25y9sv6gjk",
+      "found": true
+    },
+    {
+      "title": "CXF 2.7.7 Release Notes",
+      "url": "https://cwiki.apache.org/confluence/spaces/CXF/pages/34024220/CXF+2.7.7+Release+Notes",
+      "subject": "cxf 2.7.7 release notes / cxf 2.7.7 release notes / binary distribution",
+      "attribute": "md5",
+      "from": "apache-cxf-2.7.7.tar.gz.md5",
+      "to": "apache-cxf-2.7.7.tar.gz.md6",
+      "found": true
+    },
+    {
+      "title": "KIP-243: Make ProducerConfig and ConsumerConfig constructors public",
+      "url": "https://cwiki.apache.org/confluence/spaces/KAFKA/pages/74691124/KIP-243+Make+ProducerConfig+and+ConsumerConfig+constructors+public",
+      "subject": "kip-243: make producerconfig and consumerconfig constructors public",
+      "attribute": "released",
+      "from": "1.1.0",
+      "to": "1.1.1",
+      "found": true
+    },
+    {
+      "title": "FLIP-107: Handling of metadata in SQL connectors",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/148639969/FLIP-107+Handling+of+metadata+in+SQL+connectors",
+      "subject": "flip-107: handling of metadata in sql connectors",
+      "attribute": "release",
+      "from": "1.12",
+      "to": "1.13",
+      "found": true
+    },
+    {
+      "title": "AIP-121: Introduce a PollingTrigger Lifecycle Framework",
+      "url": "https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/451974742/AIP-121+Introduce+a+PollingTrigger+Lifecycle+Framework",
+      "subject": "aip-121: introduce a pollingtrigger lifecycle framework",
+      "attribute": "discussion thread",
+      "from": "https://lists.apache.org/thread.html/2x65ov2kv7345m8hrvhnbm1fkmqrhvrx",
+      "to": "https://lists.apache.org/thread.html/2x65ov2kv7345m8hrvhnbm2fkmqrhvrx",
+      "found": true
+    },
+    {
+      "title": "KIP-280: Enhanced log compaction",
+      "url": "https://cwiki.apache.org/confluence/spaces/KAFKA/pages/75978496/KIP-280+Enhanced+log+compaction",
+      "subject": "kip-280: enhanced log compaction",
+      "attribute": "discussion thread",
+      "from": "https://lists.apache.org/thread.html/67fcfe37169bdbabdbecc30686ccba0f5f27e193c468a1fe5d0062ed@%3Cdev.kafka.apache.org%3E",
+      "to": "https://lists.apache.org/thread.html/67fcfe37169bdbabdbecc30686ccba0f5f27e193c468a1fe5d0062ed@%3Cdev.kafka.apache.org%4E",
+      "found": true
+    },
+    {
+      "title": "CXF 2.4.8 Release Notes",
+      "url": "https://cwiki.apache.org/confluence/spaces/CXF/pages/27848846/CXF+2.4.8+Release+Notes",
+      "subject": "cxf 2.4.8 release notes / cxf 2.4.8 release notes / binary distribution",
+      "attribute": "md5",
+      "from": "apache-cxf-2.4.8.tar.gz.md5",
+      "to": "apache-cxf-2.4.8.tar.gz.md6",
+      "found": true
+    },
+    {
+      "title": "EU FOSSA May 2019",
+      "url": "https://cwiki.apache.org/confluence/spaces/TOMCAT/pages/109452039/EU+FOSSA+May+2019",
+      "subject": "eu fossa may 2019 / ideas",
+      "attribute": "coverity scan analysis",
+      "from": "https://scan.coverity.com/projects/apache-tomcat",
+      "to": "https://scan.coverity.com/projects/apache-tomcat-new",
+      "found": true
+    },
+    {
+      "title": "FLIP-79 Flink Function DDL Support3",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/132321191/FLIP-79+Flink+Function+DDL+Support3",
+      "subject": "flip-79 flink function ddl support3",
+      "attribute": "jira",
+      "from": "https://issues.apache.org/jira/browse/FLINK-7151",
+      "to": "https://issues.apache.org/jira/browse/FLINK-7152",
+      "found": true
+    },
+    {
+      "title": "Apache OFBiz Service Providers",
+      "url": "https://cwiki.apache.org/confluence/spaces/OFBIZ/pages/6553743/Apache+OFBiz+Service+Providers",
+      "subject": "apache ofbiz service providers / zyres",
+      "attribute": "contact information",
+      "from": "http://www.zyres.com",
+      "to": "http://www.zyres.com-new",
+      "found": true
+    },
+    {
+      "title": "Release Plan",
+      "url": "https://cwiki.apache.org/confluence/spaces/IGNITE/pages/61334199/Release+Plan",
+      "subject": "release plan",
+      "attribute": "owner",
+      "from": ",",
+      "to": ",-new",
+      "found": true
+    },
+    {
+      "title": "2.0 Release",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/255071075/2.0+Release",
+      "subject": "2.0 release / 2.0 release / breaking changes",
+      "attribute": "won't make it",
+      "from": "2",
+      "to": "3",
+      "found": true
+    },
+    {
+      "title": "ADIP-7 Migrate to pytest",
+      "url": "https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/132321242/ADIP-7+Migrate+to+pytest",
+      "subject": "adip-7 migrate to pytest",
+      "attribute": "in release",
+      "from": "1.10.7",
+      "to": "1.10.8",
+      "found": true
+    },
+    {
+      "title": "Documentation Index",
+      "url": "https://cwiki.apache.org/confluence/spaces/WICKET/pages/27838/Documentation+Index",
+      "subject": "documentation index",
+      "attribute": "1.4",
+      "from": "http://wicket.apache.org/docs/1.4",
+      "to": "http://wicket.apache.org/docs/1.5",
+      "found": true
+    },
+    {
+      "title": "KIP-115: Enforce offsets.topic.replication.factor upon __consumer_offsets auto topic creation",
+      "url": "https://cwiki.apache.org/confluence/spaces/KAFKA/pages/67639958/KIP-115+Enforce+offsets.topic.replication.factor+upon+__consumer_offsets+auto+topic+creation",
+      "subject": "kip-115: enforce offsets.topic.replication.factor upon __consumer_offsets auto topic creation",
+      "attribute": "released",
+      "from": "0.10.3.0",
+      "to": "0.10.3.1",
+      "found": true
+    },
+    {
+      "title": "FLIP-150: Introduce Hybrid Source",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/165223598/FLIP-150+Introduce+Hybrid+Source",
+      "subject": "flip-150: introduce hybrid source",
+      "attribute": "release",
+      "from": "1.14",
+      "to": "1.15",
+      "found": true
+    },
+    {
+      "title": "KIP-338 Support to exclude the internal topics in kafka-topics.sh command",
+      "url": "https://cwiki.apache.org/confluence/spaces/KAFKA/pages/87298542/KIP-338+Support+to+exclude+the+internal+topics+in+kafka-topics.sh+command",
+      "subject": "kip-338 support to exclude the internal topics in kafka-topics.sh command",
+      "attribute": "released",
+      "from": "2.1.0",
+      "to": "2.1.1",
+      "found": true
+    },
+    {
+      "title": "Download",
+      "url": "https://cwiki.apache.org/confluence/spaces/CAMEL/pages/49178/Download",
+      "subject": "download / unix/linux/cygwin distribution (2.22.x branch",
+      "attribute": "pgp signature file of download",
+      "from": "apache-camel-2.22.5.tar.gz.asc",
+      "to": "apache-camel-2.22.6.tar.gz.asc",
+      "found": true
+    },
+    {
+      "title": "Docker image",
+      "url": "https://cwiki.apache.org/confluence/spaces/IGNITE/pages/58852745/Docker+image",
+      "subject": "docker image / ignite_version",
+      "attribute": "example",
+      "from": "1.1.4",
+      "to": "1.1.5",
+      "found": true
+    },
+    {
+      "title": "FLIP-204: Introduce Hash Lookup Join",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/199529229/FLIP-204+Introduce+Hash+Lookup+Join",
+      "subject": "flip-204: introduce hash lookup join",
+      "attribute": "vote thread",
+      "from": "https://lists.apache.org/thread/pmwbvrr46co6j0dcv18okk6p4p6pq8ln",
+      "to": "https://lists.apache.org/thread/pmwbvrr46co6j0dcv18okk6p4p6pq9ln",
+      "found": true
+    },
+    {
+      "title": "CXF 3.4.7 Release Notes",
+      "url": "https://cwiki.apache.org/confluence/spaces/CXF/pages/210079753/CXF+3.4.7+Release+Notes",
+      "subject": "cxf 3.4.7 release notes / cxf 3.4.7 release notes / source distribution",
+      "attribute": "sha512",
+      "from": "apache-cxf-3.4.7-src.tar.gz.sha256",
+      "to": "apache-cxf-3.4.7-src.tar.gz.sha257",
+      "found": true
+    },
+    {
+      "title": "Apache CXF 2.3.3 Release Notes",
+      "url": "https://cwiki.apache.org/confluence/spaces/CXF/pages/25203354/Apache+CXF+2.3.3+Release+Notes",
+      "subject": "apache cxf 2.3.3 release notes / apache cxf 2.3.3 release notes / binary distribution",
+      "attribute": "file",
+      "from": "apache-cxf-2.3.3.tar.gz",
+      "to": "apache-cxf-2.3.4.tar.gz",
+      "found": true
+    },
+    {
+      "title": "FLIP-278: HybridSource Table & Sql Api Implementation",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/235836225/FLIP-278+HybridSource+Table+Sql+Api+Implementation",
+      "subject": "flip-278: hybridsource table & sql api implementation",
+      "attribute": "discussion thread",
+      "from": "https://lists.apache.org/thread/nbf3skopy3trtj37jcovmt6ktcgst4w8",
+      "to": "https://lists.apache.org/thread/nbf3skopy3trtj37jcovmt6ktcgst4w9",
+      "found": true
+    },
+    {
+      "title": "Add task-level circuit breaker to pause failing tasks",
+      "url": "https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/430408541/Add+task-level+circuit+breaker+to+pause+failing+tasks",
+      "subject": "add task-level circuit breaker to pause failing tasks",
+      "attribute": "progress tracking (pr/github project/issue label",
+      "from": "https://github.com/apache/airflow/pull/67724",
+      "to": "https://github.com/apache/airflow/pull/67725",
+      "found": true
+    },
+    {
+      "title": "Delayer",
+      "url": "https://cwiki.apache.org/confluence/spaces/CAMEL/pages/60899/Delayer",
+      "subject": "delayer",
+      "attribute": "see this ticket",
+      "from": "https://issues.apache.org/jira/browse/CAMEL-2654",
+      "to": "https://issues.apache.org/jira/browse/CAMEL-2655",
+      "found": true
+    },
+    {
+      "title": "FLIP-109: Improve Hive dependencies out-of-box experience",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/148640022/FLIP-109+Improve+Hive+dependencies+out-of-box+experience",
+      "subject": "flip-109: improve hive dependencies out-of-box experience / flink-sql-connector-hive-uber.jar",
+      "attribute": "discussion in google doc",
+      "from": "https://docs.google.com/document/d/14C4933qfPXeHK34rERPCJ514MTrk_MC2beNUSgQO_Uo/edit?usp=sharing",
+      "to": "https://docs.google.com/document/d/14C4933qfPXeHK34rERPCJ514MTrk_MC3beNUSgQO_Uo/edit?usp=sharing",
+      "found": true
+    },
+    {
+      "title": "FLIP-212: Introduce Flink Kubernetes Operator",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/199532706/FLIP-212+Introduce+Flink+Kubernetes+Operator",
+      "subject": "flip-212: introduce flink kubernetes operator / references",
+      "attribute": "5] lyft flink operator",
+      "from": "https://github.com/lyft/flinkk8soperator",
+      "to": "https://github.com/lyft/flinkk9soperator",
+      "found": true
+    },
+    {
+      "title": "FLIP-46: Graceful Shutdown Handling by UDFs",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/120728346/FLIP-46+Graceful+Shutdown+Handling+by+UDFs",
+      "subject": "flip-46: graceful shutdown handling by udfs",
+      "attribute": "discussion thread",
+      "from": "https://lists.apache.org/thread/tzhjm0ttpkrc1yd3vo4p72ppkrwgp0sw",
+      "to": "https://lists.apache.org/thread/tzhjm0ttpkrc1yd3vo4p72ppkrwgp1sw",
+      "found": true
+    },
+    {
+      "title": "FLIP-179: Expose Standardized Operator Metrics",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/184616348/FLIP-179+Expose+Standardized+Operator+Metrics",
+      "subject": "flip-179: expose standardized operator metrics",
+      "attribute": "release",
+      "from": "1.14",
+      "to": "1.15",
+      "found": true
+    },
+    {
+      "title": "GijutsuHyohronBook2010",
+      "url": "https://cwiki.apache.org/confluence/spaces/SOLR/pages/120722836/GijutsuHyohronBook2010",
+      "subject": "gijutsuhyohronbook2010",
+      "attribute": "pages",
+      "from": "320",
+      "to": "321",
+      "found": true
+    },
+    {
+      "title": "FLIP-155: Introduce a few convenient operations in Table API",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/173081396/FLIP-155+Introduce+a+few+convenient+operations+in+Table+API",
+      "subject": "flip-155: introduce a few convenient operations in table api",
+      "attribute": "discussion thread",
+      "from": "https://lists.apache.org/thread/odrzt9d1dmodg72x4cnhj1cbmmvkwsvf",
+      "to": "https://lists.apache.org/thread/odrzt9d1dmodg72x4cnhj2cbmmvkwsvf",
+      "found": true
+    },
+    {
+      "title": "CXF 4.1.5 Release Notes",
+      "url": "https://cwiki.apache.org/confluence/spaces/CXF/pages/406621190/CXF+4.1.5+Release+Notes",
+      "subject": "cxf 4.1.5 release notes / cxf 4.1.5 release notes / source distribution",
+      "attribute": "sha512",
+      "from": "apache-cxf-4.1.5-src.tar.gz.sha256",
+      "to": "apache-cxf-4.1.5-src.tar.gz.sha257",
+      "found": true
+    },
+    {
+      "title": "CloudStack Meeting 17 August 2012 Minutes",
+      "url": "https://cwiki.apache.org/confluence/spaces/CLOUDSTACK/pages/30148206/CloudStack+Meeting+17+August+2012+Minutes",
+      "subject": "cloudstack meeting 17 august 2012 minutes",
+      "attribute": "_`meetbot",
+      "from": "http://wiki.debian.org/MeetBot",
+      "to": "http://wiki.debian.org/MeetBot-new",
+      "found": true
+    },
+    {
+      "title": "AIP-26 Production-ready Airflow Docker Image",
+      "url": "https://cwiki.apache.org/confluence/spaces/AIRFLOW/pages/132320277/AIP-26+Production-ready+Airflow+Docker+Image",
+      "subject": "aip-26 production-ready airflow docker image",
+      "attribute": "production image status",
+      "from": "https://github.com/apache/airflow/projects/3",
+      "to": "https://github.com/apache/airflow/projects/4",
+      "found": true
+    },
+    {
+      "title": "FLIP-63: Rework table partition support",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/127406488/FLIP-63+Rework+table+partition+support",
+      "subject": "flip-63: rework table partition support",
+      "attribute": "release",
+      "from": "1.10",
+      "to": "1.11",
+      "found": true
+    },
+    {
+      "title": "JMX Reporters",
+      "url": "https://cwiki.apache.org/confluence/spaces/KAFKA/pages/34016557/JMX+Reporters",
+      "subject": "jmx reporters / metrics producer",
+      "attribute": "kafka version supported",
+      "from": "0.8.1",
+      "to": "0.8.2",
+      "found": true
+    },
+    {
+      "title": "EL TCK (3.0 & 4.0)",
+      "url": "https://cwiki.apache.org/confluence/spaces/TOMCAT/pages/103088321/EL+TCK+3.0+4.0",
+      "subject": "el tck (3.0 & 4.0",
+      "attribute": "jakarta ee 9 (tomcat 10.0.x",
+      "from": "https://download.eclipse.org/ee4j/jakartaee-tck/jakartaee9/promoted/expression-language-tck-4.0.0.zip",
+      "to": "https://download.eclipse.org/ee4j/jakartaee-tck/jakartaee9/promoted/expression-language-tck-4.0.1.zip",
+      "found": true
+    },
+    {
+      "title": "KIP-257 - Configurable Quota Management",
+      "url": "https://cwiki.apache.org/confluence/spaces/KAFKA/pages/75972280/KIP-257+-+Configurable+Quota+Management",
+      "subject": "kip-257 - configurable quota management",
+      "attribute": "name",
+      "from": "client.quota.callback.class",
+      "to": "client.quota.callback.class-new",
+      "found": true
+    },
+    {
+      "title": "IEP-129: Application attributes and SessionContext API",
+      "url": "https://cwiki.apache.org/confluence/spaces/IGNITE/pages/321718789/IEP-129+Application+attributes+and+SessionContext+API",
+      "subject": "iep-129: application attributes and sessioncontext api",
+      "attribute": "created",
+      "from": "10.09.2024",
+      "to": "10.09.2025",
+      "found": true
+    },
+    {
+      "title": "Daemontools",
+      "url": "https://cwiki.apache.org/confluence/spaces/SOLR/pages/120722791/Daemontools",
+      "subject": "daemontools",
+      "attribute": "daemontools",
+      "from": "http://cr.yp.to/daemontools.html",
+      "to": "http://cr.yp.to/daemontools.html-new",
+      "found": true
+    },
+    {
+      "title": "FLIP-162: Consistent Flink SQL time function behavior",
+      "url": "https://cwiki.apache.org/confluence/spaces/FLINK/pages/173083688/FLIP-162+Consistent+Flink+SQL+time+function+behavior",
+      "subject": "flip-162: consistent flink sql time function behavior",
+      "attribute": "release",
+      "from": "1.13",
+      "to": "1.14",
+      "found": true
+    },
+    {
+      "title": "Apache CXF 2.0-M1 Incubating Release Notes",
+      "url": "https://cwiki.apache.org/confluence/spaces/CXF/pages/29839/Apache+CXF+2.0-M1+Incubating+Release+Notes",
+      "subject": "apache cxf 2.0-m1 incubating release notes / apache cxf 2.0-m1 incubating release notes / source distribution",
+      "attribute": "file",
+      "from": "cxf-2.0-incubator-M1-src.tar.gz",
+      "to": "cxf-2.0-incubator-M2-src.tar.gz",
+      "found": true
+    },
+    {
+      "title": "FreeMarker",
+      "url": "https://cwiki.apache.org/confluence/spaces/CAMEL/pages/108293/FreeMarker",
+      "subject": "freemarkerconstants.freemarker_resource",
+      "attribute": "type",
+      "from": "org.springframework.core.io.Resource",
+      "to": "org.springframework.core.io.Resource-new",
+      "found": true
+    }
+  ]
+}
