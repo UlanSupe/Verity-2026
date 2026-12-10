@@ -101,7 +101,8 @@ export async function canCreateIssues(projectKey: string): Promise<boolean> {
 }
 
 const DOCS_PROP = 'verity-docs';
-export type DocEntry = { pageId: string; title: string; url: string; trustScore: number; status: string };
+/** Page ids only: an issue property is readable by anyone who can see the issue, so titles come from Confluence per reader. */
+export type DocEntry = { pageId: string; trustScore: number; status: string };
 const JSON_HEADERS = { 'Content-Type': 'application/json', Accept: 'application/json' };
 
 /**
@@ -126,7 +127,8 @@ export const publishDocs = (issueKey: string, pageId: string, entry: DocEntry | 
 
 const STALE_PROP = 'verity-stale-docs';
 /** A page edited before this finished issue that still states something the issue changed. */
-export type StaleEntry = { pageId: string; title: string; url: string; attribute: string; subject: string };
+/** `attribute` and `subject` are the issue's own fact (what it changed), not the page's text. */
+export type StaleEntry = { pageId: string; attribute: string; subject: string };
 export const publishStaleDocs = (issueKey: string, pageId: string, entry: StaleEntry | null) =>
   publishEntry(STALE_PROP, issueKey, pageId, entry);
 
@@ -182,13 +184,15 @@ export async function doneIssueKeys(projects: string[] | null): Promise<string[]
 
 /** The keys the calling user may open. Any failure hides the issue. */
 export async function canBrowse(keys: string[]): Promise<Set<string>> {
-  const ok = await Promise.all(keys.map(async (key) => {
+  const ok: boolean[] = [];
+  // 10 at a time: a page linking many issues must not burst the Jira rate limit.
+  for (let i = 0; i < keys.length; i += 10) ok.push(...await Promise.all(keys.slice(i, i + 10).map(async (key) => {
     try {
       return (await asUser().requestJira(route`/rest/api/3/issue/${key}?fields=summary`)).ok;
     } catch {
       return false;
     }
-  }));
+  })));
   return new Set(keys.filter((_, i) => ok[i]));
 }
 

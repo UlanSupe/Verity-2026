@@ -27,7 +27,8 @@ vi.mock('@forge/api', () => ({
 
 const { getIssues, getIssueForFacts, doneIssueKeys, publishStaleDocs } = await import('./jira');
 const { getPageGraph } = await import('./twg');
-const { visiblePageIds, isConfluenceAdmin } = await import('./confluence');
+const { visiblePageIds, visiblePages, isConfluenceAdmin } = await import('./confluence');
+const { canBrowse } = await import('./jira');
 
 beforeEach(() => { routes.app.clear(); routes.user.clear(); routes.twg = null; });
 
@@ -88,7 +89,7 @@ describe('jira adapter', () => {
 
 describe('stale-docs issue property', () => {
   it('publishStaleDocs adds the page to verity-stale-docs, and writes nothing when unchanged', async () => {
-    const entry = { pageId: '7', title: 'fx-rates service', url: '/p/7', attribute: 'port', subject: 'fx-rates' };
+    const entry = { pageId: '7', attribute: 'port', subject: 'fx-rates' };
     routes.app.set(/properties\/verity-stale-docs/, { status: 404, body: {} });
     await expect(publishStaleDocs('PAY-20', '7', entry)).rejects.toThrow(/jira 404/); // the PUT goes to the same 404 route
     routes.app.clear();
@@ -134,5 +135,31 @@ describe('isConfluenceAdmin', () => {
   it('lets a missing-consent error through, so the UI can ask the user to allow access', async () => {
     routes.user.set(/user\/current/, Object.assign(new Error('NEEDS_AUTHENTICATION_ERR'), { name: 'NeedsAuthenticationError' }));
     await expect(isConfluenceAdmin()).rejects.toThrow('NEEDS_AUTHENTICATION_ERR');
+  });
+});
+
+describe('page titles come from Confluence, as the reader', () => {
+  it('visiblePages maps the pages the caller can open to their title and link', async () => {
+    routes.user.set(/wiki\/api\/v2\/pages/, { status: 200, body: {
+      results: [{ id: 7, title: 'fx-rates service', _links: { webui: '/spaces/PAY/pages/7' } }], _links: { base: 'https://x.atlassian.net/wiki' },
+    } });
+    expect(await visiblePages(['7', '8'])).toEqual(new Map([['7', { title: 'fx-rates service', url: 'https://x.atlassian.net/wiki/spaces/PAY/pages/7' }]]));
+  });
+});
+
+describe('canBrowse', () => {
+  it('checks at most 10 issues at a time', async () => {
+    let inFlight = 0; let peak = 0;
+    const api = await import('@forge/api');
+    const spy = vi.spyOn(api, 'asUser').mockReturnValue({ requestJira: async () => {
+      inFlight++; peak = Math.max(peak, inFlight);
+      await new Promise((r) => setTimeout(r, 1));
+      inFlight--;
+      return { ok: true, status: 200 };
+    } } as any);
+    const keys = Array.from({ length: 25 }, (_, i) => `PAY-${i}`);
+    expect((await canBrowse(keys)).size).toBe(25);
+    expect(peak).toBeLessThanOrEqual(10);
+    spy.mockRestore();
   });
 });

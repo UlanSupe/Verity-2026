@@ -103,14 +103,20 @@ export async function visiblePageIds(all: string[]): Promise<Set<string>> {
   // Finished Jira issues are stored as pseudo-pages "jira:KEY": the caller must be able to open the issue.
   const issueKeys = all.filter((id) => id.startsWith('jira:')).map((id) => id.slice(5));
   const visible = new Set([...(issueKeys.length ? await jira.canBrowse(issueKeys) : [])].map((k) => `jira:${k}`));
-  const ids = all.filter((id) => !id.startsWith('jira:'));
+  for (const id of (await visiblePages(all.filter((id) => !id.startsWith('jira:')))).keys()) visible.add(id);
+  return visible;
+}
+
+/** Confluence pages the calling user can open, with the title and link they see. */
+export async function visiblePages(ids: string[]): Promise<Map<string, { title: string; url: string }>> {
+  const out = new Map<string, { title: string; url: string }>();
   for (let i = 0; i < ids.length; i += 250) {
     const params = new URLSearchParams({ limit: '250' });
     ids.slice(i, i + 250).forEach((id) => params.append('id', id));
     const body = await json(await asUser().requestConfluence(route`/wiki/api/v2/pages?${params}`));
-    for (const p of body.results ?? []) visible.add(String(p.id));
+    for (const p of body.results ?? []) out.set(String(p.id), { title: p.title, url: `${body._links?.base ?? ''}${p._links?.webui ?? ''}` });
   }
-  return visible;
+  return out;
 }
 
 /** Whether the calling user is a Confluence administrator. Errors propagate: a missing user consent must reach

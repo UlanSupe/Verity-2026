@@ -119,7 +119,7 @@ export async function scanPage(pageId: string, deps: ScanDeps, now = new Date())
   await deps.db.setPageScore(pageId, score, status, now);
   // The Jira panel's copy: on issues that exist (not on dead or unknown keys), withdrawn from issues no longer linked.
   // Best effort: a failure leaves the panel stale until the next scan, never fails the scan.
-  const entry = { pageId, title, url, trustScore: score, status };
+  const entry = { pageId, trustScore: score, status };
   const publish = [
     ...(linkedIssues ?? []).filter((i) => i.exists).map((i) => [i.key, entry] as const),
     ...previousKeys.filter((k) => !issueKeys.includes(k)).map((k) => [k, null] as const),
@@ -129,7 +129,7 @@ export async function scanPage(pageId: string, deps: ScanDeps, now = new Date())
   // Finished issues this page is older than and still disagrees with list it on the issue; others withdraw it.
   const stale = new Map(evidence.conflicts
     .filter((c) => c.otherPageId.startsWith('jira:') && c.state !== 'dismissed' && page.lastModified < c.otherLastModified)
-    .map((c) => [c.otherPageId.slice(5), { pageId, title, url, attribute: c.attribute, subject: c.subject }] as const));
+    .map((c) => [c.otherPageId.slice(5), { pageId, attribute: c.attribute, subject: c.subject }] as const));
   const withdrawn = [...before].filter((id) => id.startsWith('jira:') && !stale.has(id.slice(5))).map((id) => [id.slice(5), null] as const);
   for (const [key, e] of [...stale, ...withdrawn])
     await deps.publishStaleDocs(key, pageId, e).catch((err) => console.warn(`verity: publishing stale docs to ${key} failed`, err));

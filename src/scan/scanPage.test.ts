@@ -173,7 +173,7 @@ describe('scanPage', () => {
     const f = fakeDeps({ pages: { '1': oldRunbook }, issues: { 'PAY-404': { exists: false } } });
     f.deps.getPage = async () => ({ ...oldRunbook, storage: oldRunbook.storage + '<p>PAY-404</p>' });
     const row = await scanPage('1', f.deps, NOW);
-    expect(f.published).toEqual([{ issueKey: 'PAY-120', pageId: '1', entry: { pageId: '1', title: 'Payments API Runbook', url: '/p/1', trustScore: row!.trustScore, status: row!.status } }]);
+    expect(f.published).toEqual([{ issueKey: 'PAY-120', pageId: '1', entry: { pageId: '1', trustScore: row!.trustScore, status: row!.status } }]); // no title: issue properties are readable by anyone who can see the issue
     f.published.length = 0;
     f.deps.getPage = async () => ({ ...oldRunbook, storage: oldRunbook.storage.replace('PAY-120', 'nothing') + '<p>PAY-404</p>' });
     await scanPage('1', f.deps, NOW);
@@ -213,7 +213,7 @@ describe('scanPage: finished Jira issues', () => {
     f.facts.set('jira:PAY-20', [{ subject: 'fx-rates', attribute: 'port', value: '7204', normValue: '7204', excerpt: 'Port 7204' }]);
     await scanPage('7', f.deps, NOW);
     expect(f.stale).toEqual([{ issueKey: 'PAY-20', pageId: '7',
-      entry: { pageId: '7', title: 'fx-rates service', url: '/p/7', attribute: 'port', subject: 'fx-rates' } }]);
+      entry: { pageId: '7', attribute: 'port', subject: 'fx-rates' } }]);
     expect(f.signals.get('7')!.find((s) => s.kind === 'fact-conflict')!.message).toContain('a newer Jira issue says otherwise');
 
     f.facts.set('jira:PAY-20', []);

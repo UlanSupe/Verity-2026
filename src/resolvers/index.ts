@@ -122,8 +122,10 @@ resolver.define('getIssueDocs', async (req: Req & { context: { extension?: { iss
   const issueKey = String(req.payload.issueKey ?? req.context.extension?.issue?.key ?? '');
   if (!issueKey) return { docs: [], stale: [] };
   const [docs, stale] = await Promise.all([jira.linkedDocs(issueKey), jira.staleDocs(issueKey)]);
-  const visible = await confluence.visiblePageIds([...new Set([...docs, ...stale].map((d) => d.pageId))]);
-  return { docs: docs.filter((d) => visible.has(d.pageId)), stale: stale.filter((d) => visible.has(d.pageId)) };
+  // Titles and links as this reader sees them; pages they cannot open are left out.
+  const pages = await confluence.visiblePages([...new Set([...docs, ...stale].map((d) => d.pageId))]);
+  const named = <T extends { pageId: string }>(list: T[]) => list.flatMap((d) => (pages.has(d.pageId) ? [{ ...d, ...pages.get(d.pageId)! }] : []));
+  return { docs: named(docs), stale: named(stale) };
 });
 
 export const handler = resolver.getDefinitions();
