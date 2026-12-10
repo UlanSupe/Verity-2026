@@ -1,8 +1,9 @@
-# Verity — решения, принятые при реализации
+# Verity — decisions made during implementation
 
-Записаны во время выполнения плана `docs/superpowers/plans/2026-12-06-verity.md`. Финальное ревью делала модель Opus (у Fable кончились кредиты); все Critical/Important исправлены тестами (60/60).
+Recorded while executing `docs/superpowers/plans/2026-12-06-verity.md` (format: `Ruling: what was decided — why — cost if wrong`). Later decisions live in the ledgers of the plans in `docs/superpowers/plans/` and in the commit history.
 
-## Решения (Ruling)
+## Rulings
+
 
 - Pre-flight: Ruling: drift counts only linked issues whose resolution is NOT an abandoned resolution — an abandoned issue is already the `linked-work-abandoned` signal; double-counting one issue would over-penalize — cost if wrong: drift missed for abandoned epics (already penalized −30).
 - Pre-flight: Ruling: forge CLI not logged in (credentials are the user's). Build the skeleton by hand and run all offline TDD work (Tasks 2–12 code + unit tests); batch every deploy/tunnel/spike verification step until the user runs `forge login` + `forge register` — cost if wrong: spike findings (cross-product calls, TWG) may force rework in src/sources only.
@@ -30,7 +31,8 @@
 - Task 13: Ruling: replaced read:confluence-content.all with read:confluence-content.permission (needed by the permission-check API; v2 reads use read:page/read:space) — final scope list must be confirmed with 'forge lint' after login — cost if wrong: a 401 on one endpoint, caught at deploy.
 - Task 13: Ruling: Steps 3 (production deploy, listing creation, submission) deferred — needs forge login, and publishing/submitting to Marketplace is an outward-facing action that needs the user's explicit go-ahead.
 
-## Отложенные мелочи
+## Deferred minors (since fixed or ruled on in the 2026-12-10 weakness sweep)
+
 
 - getSettings exposes space keys to any UI module
 - byline on blog posts keeps re-enqueueing (blog posts are never scanned)
@@ -38,11 +40,11 @@
 - replaceFacts runs without a transaction
 - Jira resolution/dates shown in signals to users without Jira access
 
-## Решения при развёртывании на verity1.atlassian.net (2026-12-08)
+## Decisions made while deploying to the first site (2026-12-08)
 
-- Ruling: удалённые/корзинные страницы забываются ежедневной проверкой, а не триггерами — триггеры trashed/deleted требуют `write:confluence-content` (право писать страницы) — цена ошибки: удалённая страница видна в Verity до суток.
-- Ruling: install-триггер ставит в очередь одну задачу «sweep» — install-функциям нельзя таймаут 900 с, потребителю очереди можно — цена: нет.
-- Ruling: все данные живут в Confluence-установке. Forge SQL отдельный для каждой установки (Jira/Confluence), поэтому Jira-триггер on-issue-change убран: свежесть связанных задач — пересканирование при открытии страницы, если оценке больше 10 минут, плюс ежедневная проверка — цена: смена статуса задачи видна в Verity при следующем открытии страницы.
-- Ruling: Jira-панель читает свойство задачи `verity-docs`, которое пишет Confluence-установка (scope `write:jira-work` уже был) — свойства страниц v1 на запись удалены (410), а v2 требует `write:page:confluence` — цена: два одновременных скана одной задачи могут на время потерять одну запись (исправится следующим сканом).
-- Ruling: правка одной стороны конфликта пересканирует другую сторону — кто старше (и штрафуется), мог поменяться — цена: лишний скан на правку.
-- Ruling: русские названия резолюций Jira («Дубликат», «Отклонено», …) считаются брошенной работой — сайт на русском.
+- Ruling: deleted or trashed pages are forgotten by the daily sweep, not by triggers — the trashed/deleted triggers need `write:confluence-content` (permission to write pages) — cost if wrong: a deleted page stays visible in Verity for up to a day.
+- Ruling: the install trigger enqueues one "sweep" job — install functions cannot have a 900 s timeout, queue consumers can — cost: none.
+- Ruling: all data lives in the Confluence installation. Forge SQL is separate per installation (Jira/Confluence), so the Jira on-issue-change trigger was removed: linked issues are refreshed by rescanning a page when it is opened and its score is older than 10 minutes, plus the daily sweep — cost: a Jira status change shows in Verity the next time the page is opened.
+- Ruling: the Jira panel reads the issue property `verity-docs` written by the Confluence installation (scope `write:jira-work` was already granted) — v1 page property writes were removed (410) and v2 needs `write:page:confluence` — cost: two simultaneous scans of one issue can drop one entry until the next scan.
+- Ruling: editing one side of a conflict rescans the other side — which side is older (and penalized) may have changed — cost: one extra scan per edit.
+- Ruling: Russian Jira resolution names ("Дубликат", "Отклонено", …) count as abandoned work — the demo site runs in Russian.
