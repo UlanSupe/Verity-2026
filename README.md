@@ -35,11 +35,14 @@ other clients.
 
 | What | Result | Claim |
 |---|---|---|
-| Rovo on 9 trap questions, without Verity | 7 correct, 1 stale value stated as current, 1 no answer | [C-06](CLAIMS.md) |
-| The Verity agent on the 2 questions plain Rovo missed | 2 correct, with the reason and the scores | [C-06](CLAIMS.md) |
+| 12 questions in Rovo chat, one new chat each, without and with the Verity agent | plain Rovo 8/12 correct (2 stale values stated as current); Verity 12/12, 0 stale | [C-06](CLAIMS.md) |
 | Real documentation: 5,933 pages in 15 public Apache Confluence spaces | 0 false conflicts; 1 page (0.09%) wrongly flagged for agent text | [C-04](CLAIMS.md) |
 | Planted conflicts in the demo space | 7 of 7 found, none elsewhere | [C-03](CLAIMS.md) |
-| How many real conflicts are missed (recall) | not measured yet | [C-05](CLAIMS.md) |
+| 100 conflicts planted in real Apache pages | 100/100 reported, once the fact is extracted (only 23% of pages had an extractable fact) | [C-05](CLAIMS.md) |
+| All five MCP tools called live from Claude Code, the two write tools included | all worked; one wrong link found and fixed | [C-13](CLAIMS.md) |
+
+A static page built from the real engine shows the demo space without installing anything:
+[ulansupe.github.io/Verity-2026/demo](https://ulansupe.github.io/Verity-2026/demo/).
 
 Every number here has a row in [CLAIMS.md](CLAIMS.md) saying how it was checked, including what we have **not**
 verified.
