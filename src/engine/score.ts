@@ -93,7 +93,11 @@ export function scoreFrom(signals: Signal[]): { score: number; status: TrustStat
   // A page that tries to steer AI agents is risk whatever else speaks for it.
   if (signals.some((s) => s.kind === 'agent-instructions')) return { score, status: 'risk' };
   const status: TrustStatus = score >= 80 ? 'trusted' : score >= 50 ? 'warn' : 'risk';
-  if (status === 'trusted' && signals.some((s) => s.kind === 'jira-unchecked')) return { score, status: 'warn' };
+  // Never trusted while something is unchecked, or while a person has confirmed this page states an old value
+  // (a verification since, such as closing the fix task without editing the page, does not undo that).
+  const confirmedWrong = signals.some((s) => s.kind === 'fact-conflict'
+    && ((s.evidence.items as { state?: string }[] | undefined) ?? []).some((i) => i.state === 'confirmed'));
+  if (status === 'trusted' && (confirmedWrong || signals.some((s) => s.kind === 'jira-unchecked'))) return { score, status: 'warn' };
   return { score, status };
 }
 

@@ -146,3 +146,17 @@ describe('Jira not checked', () => {
     expect(scoreFrom([unchecked, heavy]).status).toBe('risk');
   });
 });
+
+describe('a confirmed conflict outweighs a verification', () => {
+  const conflict = (state: 'open' | 'confirmed') => ({ kind: 'fact-conflict' as const, weight: state === 'confirmed' ? -35 : -25,
+    message: 'version of ledger is 2.1.0 here, but a newer page says otherwise', evidence: { items: [{ subject: 'ledger', attribute: 'version', mine: '2.1.0', state }] } });
+  const verified = { kind: 'stale-verification' as const, weight: 15, message: 'Verified by a person 0 days ago', evidence: { items: [] } };
+
+  it('a page a person confirmed wrong stays at most warn, even when verified since (closing a fix task without fixing the page)', () => {
+    expect(scoreFrom([conflict('confirmed'), verified])).toEqual({ score: 80, status: 'warn' });
+  });
+
+  it('an open conflict on a verified page is still the person\'s call', () => {
+    expect(scoreFrom([conflict('open'), verified]).status).toBe('trusted');
+  });
+});
