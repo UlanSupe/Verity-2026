@@ -34,6 +34,9 @@ async function editablePage(pageId: string, accountId: string, deps: ServiceDeps
   return row;
 }
 
+/** Confluence and Jira share one site: the issue link is built from the page's address. */
+const browseUrl = (pageUrl: string, key: string) => `${new URL(pageUrl).origin}/browse/${key}`;
+
 export async function verifyPage(pageId: string, accountId: string, deps: ServiceDeps): Promise<void> {
   await editablePage(pageId, accountId, deps);
   // The person verified what they see now: the live version, not the last scanned one.
@@ -75,7 +78,7 @@ export async function createFixTask(pageId: string, accountId: string, projectKe
   // One fix task per page: while the last one is open, it is the answer.
   if (row.fixTaskKey) {
     const [open] = (await deps.getIssues([row.fixTaskKey])) ?? [];
-    if (open?.exists && !open.done) return { key: open.key, url: `${new URL(row.url).origin}/browse/${open.key}`, existing: true as const };
+    if (open?.exists && !open.done) return { key: open.key, url: browseUrl(row.url, open.key), existing: true as const };
   }
   const project = projectKey || (await defaultProject(row.spaceKey, deps));
   if (!project) throw new Error(`No Jira project is mapped to space ${row.spaceKey}. Set one in Verity settings.`);
@@ -103,7 +106,8 @@ export async function createFixTask(pageId: string, accountId: string, projectKe
     ],
   });
   await deps.db.setFixTask(pageId, issue.key);
-  return issue;
+  // Called from Rovo or MCP, Jira answers through the API gateway: the page's own site is the link people can open.
+  return { key: issue.key, url: browseUrl(row.url, issue.key) };
 }
 
 /** Settings are for Confluence admins; the input is cleaned before it is stored. */

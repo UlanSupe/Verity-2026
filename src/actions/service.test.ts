@@ -174,3 +174,11 @@ describe('replacement pages', () => {
     await expect(markSuperseded('jira:PAY-4', '1', 'editor', t.d)).rejects.toThrow('Only Confluence pages can replace a page');
   });
 });
+
+describe('fix task link', () => {
+  it('links to the site, even when Jira answers through the API gateway (Rovo and MCP calls)', async () => {
+    const t = deps({ editors: { '1': ['editor'] } });
+    t.d.createIssue = async () => ({ key: 'PAY-5', url: 'https://api.atlassian.com/browse/PAY-5' });
+    expect((await createFixTask('1', 'editor', undefined, t.d)).url).toBe('https://x/browse/PAY-5');
+  });
+});
