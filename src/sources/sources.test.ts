@@ -33,11 +33,17 @@ beforeEach(() => { routes.app.clear(); routes.user.clear(); routes.twg = null; }
 
 describe('jira adapter', () => {
   it('getIssues: missing key → exists:false', async () => {
-    routes.app.set(/issue\/PAY-1\b/, { status: 200, body: { key: 'PAY-1', fields: { resolution: { name: "Won't Do" }, updated: '2026-11-20T00:00:00.000+0000' } } });
+    routes.app.set(/issue\/PAY-1\b/, { status: 200, body: { key: 'PAY-1', fields: {
+      resolution: { name: "Won't Do" }, updated: '2026-11-20T00:00:00.000+0000', status: { statusCategory: { key: 'done' } },
+      resolutiondate: '2026-11-19T00:00:00.000+0000', assignee: { accountId: 'acc-1' },
+    } } });
+    routes.app.set(/issue\/PAY-2\b/, { status: 200, body: { key: 'PAY-2', fields: { resolution: null, updated: null, status: { statusCategory: { key: 'indeterminate' } } } } });
     routes.app.set(/issue\/PAY-404\b/, { status: 404, body: {} });
-    expect(await getIssues(['PAY-1', 'PAY-404'])).toEqual([
-      { key: 'PAY-1', exists: true, resolution: "Won't Do", updated: new Date('2026-11-20T00:00:00.000Z') },
-      { key: 'PAY-404', exists: false, resolution: null, updated: null },
+    expect(await getIssues(['PAY-1', 'PAY-2', 'PAY-404'])).toEqual([
+      { key: 'PAY-1', exists: true, resolution: "Won't Do", updated: new Date('2026-11-20T00:00:00.000Z'),
+        done: true, resolvedAt: new Date('2026-11-19T00:00:00.000Z'), assigneeId: 'acc-1' },
+      { key: 'PAY-2', exists: true, resolution: null, updated: null, done: false, resolvedAt: null, assigneeId: null },
+      { key: 'PAY-404', exists: false, resolution: null, updated: null, done: false, resolvedAt: null, assigneeId: null },
     ]);
   });
 

@@ -24,7 +24,7 @@ export const serviceDeps = (cloudId: string): ServiceDeps => ({
   getPage: confluence.getPage,
   displayNames: confluence.displayNames,
   canEdit: confluence.canEdit, visiblePageIds: confluence.visiblePageIds, isAdmin: confluence.isConfluenceAdmin,
-  canCreateIssues: jira.canCreateIssues, isUserActive: jira.isUserActive, isAssignable: jira.isAssignable, createIssue: jira.createIssue,
+  canCreateIssues: jira.canCreateIssues, isUserActive: jira.isUserActive, isAssignable: jira.isAssignable, createIssue: jira.createIssue, getIssues: jira.getIssues,
   enqueue: (ids) => enqueuePages(ids, cloudId), db,
 });
 

@@ -114,7 +114,7 @@ function App() {
           <Inline space="space.100">
             <Button appearance="primary" isDisabled={busy} onClick={() => act('verify', {}, () => 'Marked as verified. Rescoring…')}>Verify</Button>
             <Button isDisabled={busy} onClick={() => setPicking(!picking)}>Superseded by…</Button>
-            <Button isDisabled={busy} onClick={() => act('createFixTask', {}, (r) => `Created ${r.key}`)}>Create Jira task</Button>
+            <Button isDisabled={busy} onClick={() => act('createFixTask', {}, (r) => (r.existing ? `Fix task ${r.key} is already open` : `Created ${r.key}`))}>Create Jira task</Button>
           </Inline>
           {picking ? (
             <Stack space="space.050">

@@ -10,14 +10,17 @@ const MAX_KEYS = 50;
 export async function getIssues(keys: string[]): Promise<LinkedIssue[] | null> {
   try {
     return await Promise.all(keys.slice(0, MAX_KEYS).map(async (key): Promise<LinkedIssue> => {
-      const res = await asApp().requestJira(route`/rest/api/3/issue/${key}?fields=resolution,updated`);
-      if (res.status === 404) return { key, exists: false, resolution: null, updated: null };
+      const res = await asApp().requestJira(route`/rest/api/3/issue/${key}?fields=resolution,updated,status,resolutiondate,assignee`);
+      if (res.status === 404) return { key, exists: false, resolution: null, updated: null, done: false, resolvedAt: null, assigneeId: null };
       if (!res.ok) throw new Error(`jira ${res.status}`);
       const body = await res.json();
       return {
         key, exists: true,
         resolution: body.fields?.resolution?.name ?? null,
         updated: body.fields?.updated ? new Date(body.fields.updated) : null,
+        done: body.fields?.status?.statusCategory?.key === 'done',
+        resolvedAt: body.fields?.resolutiondate ? new Date(body.fields.resolutiondate) : null,
+        assigneeId: body.fields?.assignee?.accountId ?? null,
       };
     }));
   } catch {

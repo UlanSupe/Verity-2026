@@ -19,10 +19,11 @@ export type ServiceDeps = {
   isUserActive: typeof jira.isUserActive;
   isAssignable: typeof jira.isAssignable;
   createIssue: typeof jira.createIssue;
+  getIssues: typeof jira.getIssues;
   enqueue: (ids: string[]) => Promise<void>;
   getPage: typeof confluence.getPage;
   displayNames: typeof confluence.displayNames;
-  db: Pick<typeof db, 'getPages' | 'setVerified' | 'setSupersededBy' | 'getConflict' | 'setConflictState' | 'getSignals' | 'getSettings'
+  db: Pick<typeof db, 'getPages' | 'setVerified' | 'setSupersededBy' | 'setFixTask' | 'getConflict' | 'setConflictState' | 'getSignals' | 'getSettings'
     | 'saveSettings' | 'projectCounts' | 'conflictsForPage'>;
 };
 
@@ -70,6 +71,11 @@ export async function defaultProject(spaceKey: string, deps: ServiceDeps): Promi
 
 export async function createFixTask(pageId: string, accountId: string, projectKey: string | undefined, deps: ServiceDeps) {
   const row = await editablePage(pageId, accountId, deps);
+  // One fix task per page: while the last one is open, it is the answer.
+  if (row.fixTaskKey) {
+    const [open] = (await deps.getIssues([row.fixTaskKey])) ?? [];
+    if (open?.exists && !open.done) return { key: open.key, url: `${new URL(row.url).origin}/browse/${open.key}`, existing: true as const };
+  }
   const project = projectKey || (await defaultProject(row.spaceKey, deps));
   if (!project) throw new Error(`No Jira project is mapped to space ${row.spaceKey}. Set one in Verity settings.`);
   // The issue is created by the app: the caller must be allowed to create it themselves.
@@ -84,7 +90,7 @@ export async function createFixTask(pageId: string, accountId: string, projectKe
   const asks = redactConflicts(rows, visible, pageId).flatMap((c) => ('hidden' in c.other || !c.askAccountId ? [] : [{ id: c.askAccountId, page: c.other.title }]));
   const names = asks.length ? await deps.displayNames(asks.map((a) => a.id)) : {};
   const askLines = [...new Set(asks.map((a) => (names[a.id] ? `Ask ${names[a.id]} (last edited ${a.page})` : `Ask the last editor of ${a.page}`)))];
-  return deps.createIssue({
+  const issue = await deps.createIssue({
     projectKey: project,
     summary: `Verity: review "${row.title}" (trust ${row.trustScore ?? '?'})`,
     assigneeId: ownerOk ? owner : null,
@@ -95,6 +101,8 @@ export async function createFixTask(pageId: string, accountId: string, projectKe
       ...(ownerOk ? [] : ['The page owner is not available (inactive or not in this project): please triage.']),
     ],
   });
+  await deps.db.setFixTask(pageId, issue.key);
+  return issue;
 }
 
 /** Settings are for Confluence admins; the input is cleaned before it is stored. */

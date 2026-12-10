@@ -10,7 +10,7 @@ type PageRow = import('../data/db').PageRow;
 const hit = (pageId: string) => ({ pageId, title: pageId, url: `/p/${pageId}`, excerpt: `about ${pageId}` });
 const row = (pageId: string, trustScore: number, status: PageRow['status'], o: Partial<PageRow> = {}): PageRow => ({
   pageId, spaceKey: 'PAY', title: `T ${pageId}`, url: `/p/${pageId}`, lastModified: new Date(0), ownerId: null,
-  trustScore, status, verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: new Date(0), version: null, verifiedVersion: null, lastEditorId: null, ...o,
+  trustScore, status, verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: new Date(0), version: null, verifiedVersion: null, lastEditorId: null, fixTaskKey: null, ...o,
 });
 const abandoned = { kind: 'linked-work-abandoned' as const, weight: -30, message: "Linked PAY-120 was closed as Won't Do", evidence: {} };
 

@@ -27,7 +27,11 @@ export type TrustStatus = 'trusted' | 'warn' | 'risk';
 /** What an agent should do with a page: answer from it, answer with a warning, or not use it. */
 export type Verdict = 'USE' | 'CAUTION' | 'DONT_USE';
 
-export type LinkedIssue = { key: string; exists: boolean; resolution: string | null; updated: Date | null };
+export type LinkedIssue = {
+  key: string; exists: boolean; resolution: string | null; updated: Date | null;
+  /** Status category is done; when it was resolved and who it was assigned to (fix tasks use both). */
+  done: boolean; resolvedAt: Date | null; assigneeId: string | null;
+};
 
 export type PageEvidence = {
   pageId: string;

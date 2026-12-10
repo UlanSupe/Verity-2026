@@ -7,6 +7,8 @@ export type PageRow = {
   trustScore: number | null; status: TrustStatus | null; verifiedBy: string | null; verifiedAt: Date | null;
   supersededBy: string | null; scannedAt: Date | null;
   version: number | null; verifiedVersion: number | null; lastEditorId: string | null;
+  /** The open Verity fix task for this page, if any. */
+  fixTaskKey: string | null;
 };
 export type PageMeta = Pick<PageRow, 'pageId' | 'spaceKey' | 'title' | 'url' | 'lastModified' | 'ownerId' | 'version' | 'lastEditorId'>;
 export type ConflictRow = {
@@ -69,13 +71,14 @@ export async function migrate(): Promise<void> {
       page_id VARCHAR(64) NOT NULL, issue_key VARCHAR(32) NOT NULL, INDEX idx_twg_page (page_id))`)
     .enqueue('v008_versions', `ALTER TABLE pages ADD COLUMN version INT NULL, ADD COLUMN verified_version INT NULL,
       ADD COLUMN last_editor_id VARCHAR(128) NULL`)
+    .enqueue('v009_fix_task', `ALTER TABLE pages ADD COLUMN fix_task_key VARCHAR(32) NULL`)
     .run();
 }
 
 // ---------- pages ----------
 const PAGE_COLS = `page_id AS pageId, space_key AS spaceKey, title, url, last_modified AS lastModified, owner_id AS ownerId,
   trust_score AS trustScore, status, verified_by AS verifiedBy, verified_at AS verifiedAt, superseded_by AS supersededBy, scanned_at AS scannedAt,
-  version, verified_version AS verifiedVersion, last_editor_id AS lastEditorId`;
+  version, verified_version AS verifiedVersion, last_editor_id AS lastEditorId, fix_task_key AS fixTaskKey`;
 const toPage = (r: Record<string, unknown>): PageRow => ({
   ...(r as unknown as PageRow),
   pageId: String(r.pageId),
@@ -102,6 +105,10 @@ export async function setVerified(pageId: string, by: string, at: Date, version:
 export async function adoptVerifiedVersion(pageId: string, version: number): Promise<void> {
   await q(`UPDATE pages SET verified_version = ? WHERE page_id = ? AND verified_version IS NULL AND verified_at IS NOT NULL`, version, pageId);
 }
+export async function setFixTask(pageId: string, key: string | null): Promise<void> {
+  await q(`UPDATE pages SET fix_task_key = ? WHERE page_id = ?`, key, pageId);
+}
+
 export async function setSupersededBy(pageId: string, by: string | null): Promise<void> {
   await q(`UPDATE pages SET superseded_by = ? WHERE page_id = ?`, by, pageId);
 }

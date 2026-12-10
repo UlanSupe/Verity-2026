@@ -31,7 +31,7 @@ describe('trust score', () => {
   it("Won't Do epic + open conflict where this page is older + owner gone → risk with all evidence", () => {
     const sig = computeSignals(ev({
       verifiedAt: null, ownerActive: false, lastModified: daysAgo(200),
-      linkedIssues: [{ key: 'PAY-120', exists: true, resolution: "Won't Do", updated: daysAgo(12) }],
+      linkedIssues: [{ key: 'PAY-120', exists: true, resolution: "Won't Do", updated: daysAgo(12), done: false, resolvedAt: null, assigneeId: null }],
       conflicts: [conflict()],
     }), NOW, S);
     expect(sig.map((s) => s.kind).sort()).toEqual(['fact-conflict', 'linked-work-abandoned', 'owner-gone', 'stale-verification']);
@@ -49,14 +49,14 @@ describe('trust score', () => {
   });
 
   it('drift: linked issue updated more than driftDays after lastModified', () => {
-    const issue = (d: number) => ({ key: 'PAY-131', exists: true, resolution: null, updated: daysAgo(d) });
+    const issue = (d: number) => ({ key: 'PAY-131', exists: true, resolution: null, updated: daysAgo(d), done: false, resolvedAt: null, assigneeId: null });
     expect(kinds(ev({ lastModified: daysAgo(40), linkedIssues: [issue(25)] }))).toContain('drift'); // 15d after
     expect(kinds(ev({ lastModified: daysAgo(40), linkedIssues: [issue(27)] }))).not.toContain('drift'); // 13d after
   });
 
   it('linkedIssues null (Jira unavailable) → only jira-unchecked among issue signals; exists=false → dead-reference -5', () => {
     expect(kinds(ev({ linkedIssues: null }))).toEqual(['jira-unchecked', 'stale-verification']);
-    expect(weightOf(ev({ linkedIssues: [{ key: 'PAY-999', exists: false, resolution: null, updated: null }] }), 'dead-reference')).toBe(-5);
+    expect(weightOf(ev({ linkedIssues: [{ key: 'PAY-999', exists: false, resolution: null, updated: null, done: false, resolvedAt: null, assigneeId: null }] }), 'dead-reference')).toBe(-5);
   });
 
   it('superseded → -50 without naming the replacement (it may be restricted)', () => {
@@ -73,7 +73,7 @@ describe('trust score', () => {
   });
 
   it('localized Jira resolutions (Russian site) count as abandoned; "Готово" (Done) does not', () => {
-    const issue = (resolution: string) => ev({ linkedIssues: [{ key: 'PAY-1', exists: true, resolution, updated: daysAgo(3) }] });
+    const issue = (resolution: string) => ev({ linkedIssues: [{ key: 'PAY-1', exists: true, resolution, updated: daysAgo(3), done: false, resolvedAt: null, assigneeId: null }] });
     for (const r of ['Дубликат', 'Отклонено', 'Отменено', 'Не будет выполнено']) expect(kinds(issue(r))).toContain('linked-work-abandoned');
     expect(kinds(issue('Готово'))).not.toContain('linked-work-abandoned');
   });

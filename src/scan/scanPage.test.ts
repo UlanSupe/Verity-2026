@@ -31,7 +31,7 @@ function fakeDeps(o: {
     publishDocs: async (issueKey, pageId, entry) => { published.push({ issueKey, pageId, entry }); },
     publishStaleDocs: async (issueKey, pageId, entry) => { stale.push({ issueKey, pageId, entry }); },
     getPage: async (id) => o.pages[id],
-    getIssues: async (keys) => keys.map((key) => ({ key, exists: true, resolution: null, updated: null, ...o.issues?.[key] })),
+    getIssues: async (keys) => keys.map((key) => ({ key, exists: true, resolution: null, updated: null, done: false, resolvedAt: null, assigneeId: null, ...o.issues?.[key] })),
     isUserActive: async () => true,
     projectKeys: async () => (o.projects ? new Set(o.projects) : null),
     enqueue: async (ids) => { enqueued.push(...ids); },
@@ -40,7 +40,7 @@ function fakeDeps(o: {
       getPages: async (ids) => ids.flatMap((id) => (rows.has(id) ? [rows.get(id)!] : [])),
       upsertPageMeta: async (m) => {
         const r = rows.get(m.pageId);
-        rows.set(m.pageId, { trustScore: null, status: null, verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: null, verifiedVersion: null, ...r, ...m });
+        rows.set(m.pageId, { trustScore: null, status: null, verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: null, verifiedVersion: null, fixTaskKey: null, ...r, ...m });
       },
       setPageScore: async (id, trustScore, status, scannedAt) => { rows.set(id, { ...rows.get(id)!, trustScore, status, scannedAt }); },
       removePage: async (id) => {
