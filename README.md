@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/UlanSupe/Verity-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/UlanSupe/Verity-2026/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Tests: 202 passing](https://img.shields.io/badge/tests-202%20passing-brightgreen.svg)](src)
+[![Tests: 206 passing](https://img.shields.io/badge/tests-206%20passing-brightgreen.svg)](src)
 [![Runs on Atlassian: eligible](https://img.shields.io/badge/Runs%20on%20Atlassian-eligible-0052CC.svg)](CLAIMS.md)
 
 Codegeist 2026 · Apps for Software Teams · Atlassian Forge app for Confluence and Jira, with a Rovo agent and MCP tools.
@@ -10,6 +10,24 @@ Codegeist 2026 · Apps for Software Teams · Atlassian Forge app for Confluence 
 **Install:** [one-click install link for Confluence and Jira](https://developer.atlassian.com/console/install/7b96f0a9-482e-44a8-98b2-74c53febac1b?signature=AYABeEA4aAlXsOcSgVhus2fHMUoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBnc6y96KCh%2FpKOiffbwBpPwAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDNzh%2Fo%2Foc4%2FFRm39OwIBEIA7a59f4n1UZfE9c5fzBGLp2B1V8YQkjXJxzx2Ix9BG%2BhJ4EA4LJUgMTDTC96iIin4hOqt3jqmxnZvahYYAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgHTiqsO%2FtN83Fwlbm69DC3mAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMDn635yXv4iDW8dWrAgEQgDuTkWhYH3n8BRa5UdnMS5nz7xfTo6ycVeFGM7qVdcr4yiA32vTtPOh2hOBrXMSKuarHrj2VEhVt7s0mGQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAV7XuOBYDBxrP%2FgP4AmIIeAAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAy7A0Nt8US5vQ5%2FYGMCARCAO5iVApCR6WBCY3aZeietZ6Sb1nenOxJVHZD4FMMCv7K9iVx7ShhiafYGmnuRp%2FKz8YjiMFOUeBPsDIkHAgAAAAAMAAAQAAAAAAAAAAAAAAAAABC5hg%2B614w%2BpV5PlXZ1wDz%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADISoQ15ZJqA4N2AxvFEE1%2BJnqybf7aU8wDE9zBjExmy%2BPpjIEZ7yK8LfT8sf%2FPWVKoRP62uSzb4eqv9FnbNUN7UUgo%3D&product=confluence&product=jira) ·
 **See it without installing:** [the demo space, rendered by the real engine](https://ulansupe.github.io/Verity-2026/demo/) ·
 **Judges:** [JUDGES.md](JUDGES.md) (10 minutes)
+
+| Proof at a glance | |
+|---|---|
+| **0 false conflicts** on 5,933 real pages from 15 Apache Confluence spaces | [C-04](CLAIMS.md), [C-21](CLAIMS.md) |
+| **Rovo 8/12 → 12/12** on the same questions, 0 stale answers with Verity | [C-06](CLAIMS.md) |
+| **5 MCP tools** called live from Claude Code, the 2 write tools included | [C-13](CLAIMS.md) |
+| **Fix loop:** stale page 35 → fix task Done in Jira → verified 100; an edit after the close drops it to 90 | [C-22](CLAIMS.md), [C-09](CLAIMS.md) |
+| **JQL:** `verityStaleDocs > 0`, `verityMinTrust < 50` | [C-20](CLAIMS.md) |
+| **Permissions:** nothing about a page or issue (keys included) reaches a user or agent who cannot open it | [C-14](CLAIMS.md) |
+| **Runs on Atlassian:** eligible, no egress, no LLM calls; 206 tests passing | [C-15](CLAIMS.md), [C-19](CLAIMS.md) |
+
+## Built for
+
+- **Track: Apps for Software Teams.** Docs that drift from the work in Jira are a software-team problem first.
+- **Best Rovo Agent:** the Verity agent answers only from trusted pages and names the newer value ([C-06](CLAIMS.md)).
+- **Best MCP App:** five tools through Atlassian's MCP endpoint, tested live from Claude Code ([C-13](CLAIMS.md)).
+- **Best Teamwork Graph Integration:** page ↔ issue links read from Teamwork Graph when it is on ([C-17](CLAIMS.md)).
+- **Best Marketplace Published App:** listing pack ready in [docs/marketplace/listing.md](docs/marketplace/listing.md).
 
 ## The problem
 
@@ -140,4 +158,4 @@ Tests: `npm test` (vitest), types: `npm run typecheck`.
 ## Docs
 
 [JUDGES.md](JUDGES.md) · [CLAIMS.md](CLAIMS.md) · [PRIVACY.md](PRIVACY.md) · [docs/SETUP.md](docs/SETUP.md) ·
-[evaluation](docs/eval/) · [decisions](docs/decisions.md) · [LICENSE](LICENSE) (MIT)
+[evaluation](docs/eval/) · [decisions](docs/decisions.md) · [video script](docs/video-script.md) · [LICENSE](LICENSE) (MIT)
