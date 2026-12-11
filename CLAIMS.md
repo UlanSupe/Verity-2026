@@ -28,12 +28,14 @@ Levels:
 | C-18 | Production install link | live 2026-12-10 | Version 2.0.0 deployed to production; the link in [README.md](README.md) opens the install page for Confluence and Jira. Marketplace listing: **not done** |
 | C-19 | Eligible for Runs on Atlassian | live 2026-12-10 (production) | `forge deploy -e production` reports version 2.0.0 eligible (development 7.14.0 too) |
 | C-20 | JQL finds issues by Verity data: `verityStaleDocs`, `verityMinTrust`, `verityDocs` | live 2026-12-10; tested | On the demo site `verityStaleDocs > 0` returned PAY-4, `verityMinTrust < 50` returned PAY-1; `src/sources/sources.test.ts`, `manifest.yml` (`jira:entityProperty`) |
+| C-21 | Ports, timeouts and current versions stated in prose sentences are compared too, without new false conflicts | tested; measured 2026-12-11 | `src/engine/facts.test.ts` (prose sentences); rerun over the same 5,933 Apache pages: 7,441 facts (was 7,432), still 0 conflicts ([real-docs-prose-2026-12-11.json](docs/eval/real-docs-prose-2026-12-11.json)) |
 
 ## Known limits
 
 - **The older side loses.** A conflict lowers only the page edited earlier. An edit that does not touch the value
   still makes the page newer, so a trivial edit to a stale page can move the penalty to the correct page. Seen live
   and recorded in [results-2026-12-09-edge.md](docs/eval/results-2026-12-09-edge.md).
-- **Facts are what the engine can read**: tables, "Label: value" lines and environment variables in code blocks.
-  Values stated only in running prose are not compared.
+- **Facts are what the engine can read**: tables, "Label: value" lines, environment variables in code blocks, and
+  prose sentences in a few fixed forms ("listens on port 7204", "the timeout is 30s", "the current version is 2.3.0").
+  Other prose is not compared, and a page that states two values for one attribute in prose gives none (C-21).
 - **Labels were made by one reviewer** (Claude), with the reason for each label written down.
