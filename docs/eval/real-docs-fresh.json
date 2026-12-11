@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-08",
+  "source": "https://cwiki.apache.org/confluence",
+  "spaces": {
+    "CLOUDSTACK": {
+      "pages": 500,
+      "pagesWithFacts": 75,
+      "facts": 365,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 1
+    },
+    "SLING": {
+      "pages": 204,
+      "pagesWithFacts": 18,
+      "facts": 182,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    },
+    "WICKET": {
+      "pages": 414,
+      "pagesWithFacts": 21,
+      "facts": 118,
+      "conflicts": 0,
+      "penalizedPages": 0,
+      "agentFlagged": 0
+    }
+  },
+  "totals": {
+    "pages": 1118,
+    "pagesWithFacts": 114,
+    "facts": 665,
+    "conflicts": 0,
+    "penalizedPages": 0,
+    "agentFlagged": 1
+  },
+  "agentFlagged": [
+    {
+      "id": "30746260",
+      "title": "CloudStack Collaboration Conference 2012",
+      "url": "https://cwiki.apache.org/confluence/spaces/CLOUDSTACK/pages/30746260/CloudStack+Collaboration+Conference+2012",
+      "findings": [
+        "invisible characters (43)"
+      ]
+    }
+  ],
+  "sample": []
+}

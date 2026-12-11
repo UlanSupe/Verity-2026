@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { buildDemo, renderDemo } from './demo-site-lib';
+
+const NOW = new Date('2026-12-10T00:00:00Z');
+const rovo = [{ question: 'What port does notifications use?', plain: '7120 and 7220', verity: '7220' }];
+
+describe('static demo', () => {
+  it('runs the real engine over the demo space', () => {
+    const d = buildDemo(NOW);
+    expect(d.conflicts).toContainEqual(expect.objectContaining({ subject: 'notifications', attribute: 'port' }));
+    expect(d.conflicts).toContainEqual(expect.objectContaining({ subject: 'payments-api', attribute: 'port' }));
+    const notif = d.pages.find((p) => p.title === 'Notifications Service')!;
+    expect(notif).toMatchObject({ status: 'warn', verdict: 'CAUTION' });
+    expect(d.pages.find((p) => p.title === 'Payments FAQ')!.verdict).toBe('DONT_USE');
+  });
+
+  it('renders one self-contained page, the same every time', () => {
+    const html = renderDemo(buildDemo(NOW), rovo);
+    expect(html).not.toMatch(/<script/i);
+    expect(html).not.toMatch(/<link[^>]+stylesheet/i);
+    expect(html).toContain('Notifications Service');
+    expect(html).toBe(renderDemo(buildDemo(NOW), rovo));
+  });
+
+  it('escapes page text', () => {
+    expect(renderDemo({ pages: [{ title: '<b>x</b>', score: 1, status: 'risk', verdict: 'DONT_USE', signals: [] }], conflicts: [] }, []))
+      .toContain('&lt;b&gt;x&lt;/b&gt;');
+  });
+});

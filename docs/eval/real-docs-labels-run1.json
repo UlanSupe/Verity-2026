@@ -1,0 +1,130 @@
+{
+ "112760|101053|unix/linux/cygwin distribution|pgp signature file of download": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "74687609|181311439|client operations|int": {
+  "label": "false",
+  "why": "prose value: a description/type column, not a setting"
+ },
+ "294816254|395381393|type|description": {
+  "label": "false",
+  "why": "prose value: a description/type column, not a setting"
+ },
+ "63153|97905|request|type": {
+  "label": "false",
+  "why": "prose value: a description/type column, not a setting"
+ },
+ "101053|90956|windows distribution|download link": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "86511|81385|source for unix/linux/cygwin|download link": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "191332849|199538493|ignitesqlquerybenchmark|tps(%": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "191332849|199538493|igniteputgettxbenchmark -txc optimistic|tps(%": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "90525|52932|consumer.initialdelay|description": {
+  "label": "false",
+  "why": "prose value: a description/type column, not a setting"
+ },
+ "112760|67969|unix/linux/cygwin distribution|download link": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "85479782|110692087|int|description": {
+  "label": "false",
+  "why": "prose value: a description/type column, not a setting"
+ },
+ "12321565|72282|password|description": {
+  "label": "false",
+  "why": "prose value: a description/type column, not a setting"
+ },
+ "101051|117982|windows distribution|pgp signature file of download": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "90956|63614|source for windows|download link": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "90956|86511|windows distribution|download link": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "101051|81385|windows distribution|download link": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "85869|103882|splitentries|behavior": {
+  "label": "false",
+  "why": "prose value: a description/type column, not a setting"
+ },
+ "120499|90956|unix/linux/cygwin distribution|download link": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "191332849|225151780|igniteputallbenchmark -bs 100|latency(%": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "9012014|109470|password|default value": {
+  "label": "false",
+  "why": "prose value: a description/type column, not a setting"
+ },
+ "101051|81385|source for unix/linux/cygwin|pgp signature file of download": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "12321565|52932|host|description": {
+  "label": "false",
+  "why": "prose value: a description/type column, not a setting"
+ },
+ "191332849|199538493|igniteputgettxbenchmark -txc optimistic -txi serializable|tps(%": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "2328064|63614|source for windows|pgp signature file of download": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "74687609|181311439|client operations|string": {
+  "label": "false",
+  "why": "prose value: a description/type column, not a setting"
+ },
+ "120499|81385|unix/linux/cygwin distribution|pgp signature file of download": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "120722838|120722924|book info|language": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "2852389|67969|windows distribution|download link": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "101051|63614|unix/linux/cygwin distribution|pgp signature file of download": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "191332849|199538493|igniteputbenchmark|tps(%": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ },
+ "12321565|103882|password|description": {
+  "label": "false",
+  "why": "prose value: a description/type column, not a setting"
+ },
+ "158872809|158863149|discussion links|dev list": {
+  "label": "false",
+  "why": "template: sibling pages (releases, benchmarks, proposals) share a table layout; each page describes its own thing"
+ }
+}
