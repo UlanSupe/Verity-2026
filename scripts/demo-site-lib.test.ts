@@ -22,8 +22,19 @@ describe('static demo', () => {
     expect(html).toBe(renderDemo(buildDemo(NOW), rovo));
   });
 
+  it('draws how pages, conflicts and Jira issues connect, without scripts', () => {
+    const d = buildDemo(NOW);
+    expect(d.links).toContainEqual({ page: 'Payments API Runbook', key: 'PAY-1', state: "Won't Do" });
+    expect(d.links).toContainEqual({ page: 'Onboarding for Payments Engineers', key: 'PAY-9999', state: 'does not exist' });
+    const html = renderDemo(d, rovo);
+    expect(html).toMatch(/<svg[^>]*role="img"/);
+    expect(html).toMatch(/Payments API Runbook<\/text>[\s\S]*port<\/text>[\s\S]*8080 → 9090[\s\S]*Payments API Runbook v2<\/text>/);
+    expect(html).toContain("PAY-1 · Won't Do");
+    expect(html).not.toMatch(/<script/i);
+  });
+
   it('escapes page text', () => {
-    expect(renderDemo({ pages: [{ title: '<b>x</b>', score: 1, status: 'risk', verdict: 'DONT_USE', signals: [] }], conflicts: [] }, []))
+    expect(renderDemo({ pages: [{ title: '<b>x</b>', score: 1, status: 'risk', verdict: 'DONT_USE', signals: [] }], conflicts: [], links: [] }, []))
       .toContain('&lt;b&gt;x&lt;/b&gt;');
   });
 });

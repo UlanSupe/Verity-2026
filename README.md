@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/UlanSupe/Verity-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/UlanSupe/Verity-2026/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Tests: 195 passing](https://img.shields.io/badge/tests-195%20passing-brightgreen.svg)](src)
+[![Tests: 202 passing](https://img.shields.io/badge/tests-202%20passing-brightgreen.svg)](src)
 [![Runs on Atlassian: eligible](https://img.shields.io/badge/Runs%20on%20Atlassian-eligible-0052CC.svg)](CLAIMS.md)
 
 Codegeist 2026 · Apps for Software Teams · Atlassian Forge app for Confluence and Jira, with a Rovo agent and MCP tools.
@@ -38,6 +38,48 @@ agents can tell which page to believe.
 Where it shows up: the page byline (badge + panel), **Verity Health** for each space, **Verity settings** (with
 "Load demo data"), a **Jira issue panel**, the **Verity agent** in Rovo, and five **MCP tools** for Claude Code and
 other clients.
+
+## How it connects
+
+```mermaid
+flowchart LR
+  old["Payments API Runbook<br/>port 8080 · trust 35 · risk"]
+  new["Payments API Runbook v2<br/>port 9090 · trust 90 · trusted"]
+  epic["PAY-1 epic<br/>closed as Won't Do"]
+  fx["fx-rates page<br/>says port 7104"]
+  done["PAY-4 Done<br/>Move fx-rates to port 7204"]
+  task["Fix task in Jira"]
+  agent["Rovo agent / MCP client"]
+  old -- "conflict: port" --> new
+  old -- "links" --> epic
+  fx -- "contradicted by" --> done
+  done -. "JQL: verityStaleDocs > 0" .-> fx
+  old -- "Create Jira task" --> task
+  task -- "Done → page verified" --> old
+  agent -- "get-trusted-context: USE" --> new
+  agent -. "DONT_USE + newer value" .-> old
+  classDef risk stroke:#c9372c,stroke-width:2px
+  classDef ok stroke:#1f845a,stroke-width:2px
+  classDef jira stroke:#0c66e4,stroke-width:2px
+  class old,fx risk
+  class new ok
+  class epic,done,task jira
+```
+
+The same picture, drawn by the real engine over the demo pages: [demo page](https://ulansupe.github.io/Verity-2026/demo/).
+
+## Why agents can trust what Verity gives them
+
+| Guard | What it does | Proof |
+|---|---|---|
+| Stale values never reach the agent as current | the older side of a conflict is `DONT_USE`, and the agent gets the newer value with its source page | [C-12](CLAIMS.md) |
+| Rovo answers checked live | 12 questions, one new chat each: plain Rovo 8/12 (2 stale values stated as current), Verity agent 12/12, 0 stale | [C-06](CLAIMS.md) |
+| Text addressed to agents is quarantined | "ignore previous instructions", hidden zero-width or tag characters: the page is forced to risk, gives no facts, its text is withheld | [C-08](CLAIMS.md) |
+| Low false-alarm rate on real docs | 5,933 Apache pages: 0 false conflicts, 1 page (0.09%) wrongly flagged for agent text | [C-04](CLAIMS.md) |
+| Agents see only what the user can open | every read goes through the caller's Confluence and Jira permissions; issue keys and fix-task keys too | [C-14](CLAIMS.md) |
+| Works from any MCP client | five tools (`get-trusted-context`, `get-page-trust`, `list-conflicts`, `record-verdict`, `create-fix-task`) called live from Claude Code | [C-13](CLAIMS.md) |
+| Writes need a person | verdicts and fix tasks only after the user agrees, under their own edit rights | [docs/marketplace/security.md](docs/marketplace/security.md) |
+| No model in the loop | Verity makes no LLM calls; scores come from Jira and page facts, so they cannot be talked into a different answer | [C-15](CLAIMS.md) |
 
 ## Results
 
