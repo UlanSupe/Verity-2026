@@ -33,8 +33,17 @@ describe('static demo', () => {
     expect(html).not.toMatch(/<script/i);
   });
 
+  it('the fix loop is scored by the engine: stale, fixed and verified, edited after the task closed', () => {
+    const [stale, fixed, edited] = buildDemo(NOW).fixStory;
+    expect(stale).toMatchObject({ score: 35, status: 'risk' });
+    expect(fixed.status).toBe('trusted');
+    expect(fixed.score).toBeGreaterThan(stale.score);
+    expect(edited.score).toBeLessThan(fixed.score);
+    expect(renderDemo(buildDemo(NOW), rovo)).toContain('Done in Jira');
+  });
+
   it('escapes page text', () => {
-    expect(renderDemo({ pages: [{ title: '<b>x</b>', score: 1, status: 'risk', verdict: 'DONT_USE', signals: [] }], conflicts: [], links: [] }, []))
+    expect(renderDemo({ pages: [{ title: '<b>x</b>', score: 1, status: 'risk', verdict: 'DONT_USE', signals: [] }], conflicts: [], links: [], fixStory: [] }, []))
       .toContain('&lt;b&gt;x&lt;/b&gt;');
   });
 });

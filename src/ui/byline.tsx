@@ -3,12 +3,13 @@ import ForgeReconciler, {
   Box, Button, Heading, Inline, Link, Lozenge, SectionMessage, Select, Spinner, Stack, Strong, Text, Textfield, User,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { LOZENGE } from './format';
+import { LOZENGE, fixLoop } from './format';
 import type { Signal } from '../types';
 import type { PublicConflict } from '../access/visibility';
 
 type Data = {
-  row: { trustScore: number | null; status: 'trusted' | 'warn' | 'risk' | null; verifiedAt: string | null } | null;
+  row: { trustScore: number | null; status: 'trusted' | 'warn' | 'risk' | null; verifiedAt: string | null;
+    fixTaskKey: string | null; verifiedBy: string | null } | null;
   replacement?: { title: string; url: string } | null;
   signals: Signal[];
   conflicts: PublicConflict[];
@@ -94,6 +95,7 @@ function App() {
   if (!data.row) return <SectionMessage appearance="information"><Text>Verity is scanning this page. Check back in a minute.</Text></SectionMessage>;
 
   const { row } = data;
+  const loop = fixLoop(row);
   return (
     <Stack space="space.200">
       <Inline space="space.100" alignBlock="center">
@@ -104,6 +106,16 @@ function App() {
         <SectionMessage appearance="warning">
           <Text>This page was replaced by <Link href={data.replacement.url}>{data.replacement.title}</Link>.</Text>
         </SectionMessage>
+      ) : null}
+      {loop ? (
+        <Inline space="space.050" alignBlock="center" shouldWrap>
+          {loop.map((step, i) => (
+            <Inline key={step} space="space.050" alignBlock="center">
+              {i ? <Text>→</Text> : null}
+              <Lozenge appearance={step === 'Page verified' ? 'success' : i === 0 ? 'removed' : 'inprogress'}>{step}</Lozenge>
+            </Inline>
+          ))}
+        </Inline>
       ) : null}
       <Evidence signals={data.signals} />
       <Conflicts conflicts={data.conflicts} canEdit={data.canEdit}
