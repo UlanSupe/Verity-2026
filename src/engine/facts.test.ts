@@ -114,3 +114,31 @@ describe('real-docs false positives, held-out round', () => {
     expect(clash(['Payments API Runbook', kv('8080')], ['Payments API Runbook v2', kv('9090')])).toHaveLength(1);
   });
 });
+
+describe('prose sentences', () => {
+  const facts = (body: string, title = 'FX Rates Service') => extractFacts(parsePage(body), title);
+  it('reads a port stated in a sentence', () => {
+    expect(facts('<p>The service listens on port 7204 in every region.</p>')).toEqual([
+      expect.objectContaining({ subject: 'fx rates service', attribute: 'port', normValue: '7204' }),
+    ]);
+  });
+  it('reads "port is", a timeout and a current version', () => {
+    const f = facts('<p>Its port is 7204.</p><p>The request timeout is 30s.</p><p>The current version is 2.3.0.</p>');
+    expect(f.map((x) => `${x.attribute}=${x.normValue}`).sort()).toEqual(['port=7204', 'timeout=30s', 'version=2.3.0']);
+  });
+  it('two prose sentences with different values for one attribute say nothing', () => {
+    expect(facts('<p>It listens on port 8080.</p><p>Later it listens on port 9090.</p>')).toEqual([]);
+  });
+  it('history and migration sentences are not facts', () => {
+    expect(facts('<p>It used to listen on port 8080.</p><p>Port 8080 was replaced; the old port is 8080.</p><p>Previously the timeout was 10s.</p>')).toEqual([]);
+  });
+  it('a structured fact wins over prose about the same attribute', () => {
+    const f = facts('<p>Port: 7204</p><p>It listens on port 7205 behind the proxy.</p>');
+    expect(f.map((x) => x.normValue)).toEqual(['7204']);
+  });
+  it('a prose fact conflicts with a table on another page', () => {
+    const a = facts('<p>The fx-rates service listens on port 7204.</p>', 'fx-rates');
+    const b = facts('<table><tr><th>Service</th><th>Port</th></tr><tr><td>fx-rates</td><td>7104</td></tr></table>', 'Service Catalog');
+    expect(diffFacts('2', b, a.map((x) => ({ ...x, pageId: '1' })))).toHaveLength(1);
+  });
+});

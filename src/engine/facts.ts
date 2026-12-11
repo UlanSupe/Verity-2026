@@ -46,7 +46,16 @@ export function normalizeValue(v: string): string {
   return s;
 }
 
-const COMPONENT_NAME = /^\S+( \S+)? (service|api|gateway|server|database|db|cluster|queue|broker|worker|cache|proxy)$/;
+/** Sentence forms that state a current setting of the page's own component. */
+const PROSE_FORMS: [string, RegExp][] = [
+  ['port', /\b(?:listens|runs|is served|is exposed|is available|binds|serves)\s+on\s+port\s+(\d{2,5})\b|\bport\s+is\s+(\d{2,5})\b|на порту\s+(\d{2,5})\b/i],
+  ['timeout', /\btimeout\s+is\s+(\d+\s?(?:ms|s|sec|seconds|min|minutes))\b/i],
+  ['version', /\bcurrent version\s+is\s+(v?\d+(?:\.\d+)+)\b/i],
+];
+/** Sentences about the past or a change: their values are not the current setting. */
+const HISTORY = /\b(was|were|used to|previously|formerly|old|deprecated|no longer|instead of|replaced|until|before|migrat\w*|changed|moved)\b|раньше|ранее|был[аио]?(?![а-яё])/i;
+
+const COMPONENT_NAME =/^\S+( \S+)? (service|api|gateway|server|database|db|cluster|queue|broker|worker|cache|proxy)$/;
 
 export function extractFacts(parsed: ParsedPage, title: string): Fact[] {
   const titleSubject = normKey(title);
@@ -93,6 +102,19 @@ export function extractFacts(parsed: ParsedPage, title: string): Fact[] {
     if (worth(l.label, l.value)) add(subjectOf(l.heading), l.label, l.value, `${l.label}: ${l.value}`);
   }
   for (const e of parsed.envVars) add(subjectOf(e.heading), e.name, e.value, `${e.name}=${e.value}`);
+  // Running prose, only for a few attributes stated in a fixed form and only when the page says one value for it.
+  // ponytail: fixed sentence forms for port/timeout/version; others need an NLP pass, add when recall data asks for it.
+  const structured = new Set(facts.filter((f) => f.subject === titleSubject).map((f) => f.attribute));
+  const prose = new Map<string, { value: string; excerpt: string }[]>();
+  for (const s of parsed.text.split(/(?<=[.!?])\s+/)) {
+    if (HISTORY.test(s)) continue;
+    for (const [attribute, re] of PROSE_FORMS) {
+      const value = re.exec(s)?.slice(1).find(Boolean);
+      if (value && !structured.has(attribute)) prose.set(attribute, [...(prose.get(attribute) ?? []), { value, excerpt: s }]);
+    }
+  }
+  for (const [attribute, found] of prose)
+    if (new Set(found.map((f) => normalizeValue(f.value))).size === 1) add(titleSubject, attribute, found[0].value, found[0].excerpt);
   // A page about one release or date ("Airflow 3.1 Test Plan", "September 2014 survey") describes that release only;
   // its siblings for other releases are not wrong. An edition marker ("Runbook v2") is not a release.
   // ponytail: such pages never conflict with anything; a dated page that restates a live setting is missed.
