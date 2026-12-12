@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parsePage } from './parse';
-import { extractFacts, normalizeValue } from './facts';
+import { extractFacts, normalizeValue, uncheckedClaims } from './facts';
 
 describe('extractFacts', () => {
   it('2-col table row → subject=heading, attribute=normalized label', () => {
@@ -140,5 +140,24 @@ describe('prose sentences', () => {
     const a = facts('<p>The fx-rates service listens on port 7204.</p>', 'fx-rates');
     const b = facts('<table><tr><th>Service</th><th>Port</th></tr><tr><td>fx-rates</td><td>7104</td></tr></table>', 'Service Catalog');
     expect(diffFacts('2', b, a.map((x) => ({ ...x, pageId: '1' })))).toHaveLength(1);
+  });
+});
+
+describe('uncheckedClaims: changes stated in prose that Verity cannot compare', () => {
+  const claims = (html: string) => uncheckedClaims(parsePage(html).text);
+  it('flags a change with a value in it', () => {
+    expect(claims('<p>We switched payments-api from port 8080 to 9090 last week.</p>')).toEqual(['We switched payments-api from port 8080 to 9090 last week.']);
+    expect(claims('<p>The endpoint /v1/pay is deprecated.</p>')).toEqual(['The endpoint /v1/pay is deprecated.']);
+  });
+  it('ignores change words without a value, and values without a change', () => {
+    expect(claims('<p>We moved the meeting to Tuesday.</p><p>The service listens on port 7204.</p>')).toEqual([]);
+  });
+  it('gives at most 3 sentences, and skips run-ons longer than 200 characters', () => {
+    const many = Array.from({ length: 5 }, (_, i) => `<p>Moved host ${i} to db-${i}.internal.</p>`).join('');
+    expect(uncheckedClaims(parsePage(many).text)).toHaveLength(3);
+    expect(uncheckedClaims(`Moved db to db-1.internal ${'and more words '.repeat(20)}.`)).toEqual([]);
+  });
+  it('a link in the sentence is a reference, not a claim', () => {
+    expect(uncheckedClaims('The page moved to https://example.com/v2 last year.')).toEqual([]);
   });
 });

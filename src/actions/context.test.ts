@@ -15,6 +15,12 @@ const row = (pageId: string, trustScore: number, status: PageRow['status'], o: P
 const abandoned = { kind: 'linked-work-abandoned' as const, weight: -30, message: "Linked PAY-120 was closed as Won't Do", evidence: {} };
 
 describe('rankResults', () => {
+  it('an unchecked claim in prose reaches the agent as a warning', () => {
+    const claim = { kind: 'unchecked-claim' as const, weight: 0, message: "Unchecked claim in prose, check the source: 'Moved to port 9090.'", evidence: {} };
+    const [r] = rankResults([hit('a')], { a: row('a', 90, 'trusted') }, { a: [claim] }, {});
+    expect(r.warnings).toEqual([claim.message]);
+  });
+
   it('every result carries a receipt: the version it was scored at and whether a person verified that version', () => {
     const at = new Date('2026-12-01T00:00:00Z');
     const r = rankResults([hit('v'), hit('e'), hit('n')], {

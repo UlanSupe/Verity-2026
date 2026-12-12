@@ -22,6 +22,7 @@ export type SignalKind =
   | 'dead-reference'
   | 'agent-instructions'
   | 'jira-unchecked'
+  | 'unchecked-claim'
   | 'fix-task';
 export type Signal = { kind: SignalKind; weight: number; message: string; evidence: Record<string, unknown> };
 export type TrustStatus = 'trusted' | 'warn' | 'risk';
@@ -60,6 +61,8 @@ export type PageEvidence = {
   source: 'twg' | 'text';
   /** What in the page addresses an AI agent (findAgentInstructions); empty when nothing does. */
   agentInstructions: string[];
+  /** Changes stated in prose with a value Verity cannot compare (uncheckedClaims); a hint, never a conflict. */
+  uncheckedClaims?: string[];
 };
 
 export type Settings = {
