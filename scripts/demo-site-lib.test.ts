@@ -27,7 +27,9 @@ describe('static demo', () => {
     expect(d.links).toContainEqual({ page: 'Payments API Runbook', key: 'PAY-1', state: "Won't Do" });
     expect(d.links).toContainEqual({ page: 'Onboarding for Payments Engineers', key: 'PAY-9999', state: 'does not exist' });
     const html = renderDemo(d, rovo);
-    expect(html).toMatch(/<svg[^>]*role="img"/);
+    // Readable on a phone: the graph scrolls sideways instead of shrinking.
+    expect(html).toMatch(/<div class="graph"><svg[^>]*role="img"/);
+    expect(html).toContain('.graph svg{min-width:760px}');
     expect(html).toMatch(/Payments API Runbook<\/text>[\s\S]*port<\/text>[\s\S]*8080 → 9090[\s\S]*Payments API Runbook v2<\/text>/);
     expect(html).toContain("PAY-1 · Won't Do");
     expect(html).not.toMatch(/<script/i);
