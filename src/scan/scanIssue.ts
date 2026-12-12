@@ -43,15 +43,18 @@ export async function scanIssue(id: string, deps: IssueScanDeps, now = new Date(
     return;
   }
   const lastModified = issue.resolvedAt ?? now;
+  const storage = adfToStorage(issue.description);
+  // Issue text is untrusted: text addressed to AI agents gives no facts, and its summary never reaches an agent as a title.
+  const addressesAgents = findAgentInstructions(adfToStorage({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: issue.summary ?? '' }] }] }) + storage).length > 0;
   await deps.db.upsertPageMeta({
-    pageId: id, spaceKey: `jira:${issue.project}`, title: `${key}: ${issue.summary}`, url: issue.url ?? '',
+    pageId: id, spaceKey: `jira:${issue.project}`,
+    title: addressesAgents ? `${key} (summary withheld: addressed to AI agents)` : `${key}: ${issue.summary}`, url: issue.url ?? '',
     lastModified, ownerId: null, version: null, lastEditorId: null,
   });
-  const storage = adfToStorage(issue.description);
   // A summary often states the new value ("Move fx-rates to port 7204"); that is not a release page, whose facts the
   // extractor scopes to the page. Tokens with digits leave the title.
   const title = (issue.summary ?? '').replace(/\S*\d\S*/g, ' ');
-  const facts = findAgentInstructions(storage).length ? [] : extractFacts(parsePage(storage), title);
+  const facts = addressesAgents ? [] : extractFacts(parsePage(storage), title);
   await deps.db.replaceFacts(id, facts);
   const before = new Set((await deps.db.conflictsForPage(id)).map((c) => otherSide(id, c)));
   // Issues are compared with pages only: two issues disagreeing says nothing about any page.

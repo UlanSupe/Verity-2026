@@ -15,6 +15,19 @@ const row = (pageId: string, trustScore: number, status: PageRow['status'], o: P
 const abandoned = { kind: 'linked-work-abandoned' as const, weight: -30, message: "Linked PAY-120 was closed as Won't Do", evidence: {} };
 
 describe('rankResults', () => {
+  it('every result carries a receipt: the version it was scored at and whether a person verified that version', () => {
+    const at = new Date('2026-12-01T00:00:00Z');
+    const r = rankResults([hit('v'), hit('e'), hit('n')], {
+      v: row('v', 95, 'trusted', { version: 4, verifiedVersion: 4, verifiedAt: at, lastModified: at }),
+      e: row('e', 85, 'trusted', { version: 5, verifiedVersion: 4, verifiedAt: at, lastModified: at }),
+    }, {}, {});
+    const by = Object.fromEntries(r.map((x) => [x.pageId, x]));
+    expect(by.v.receipt).toEqual({ evidence: 'verified', version: 4, lastModified: at.toISOString(), verifiedVersion: 4 });
+    expect(by.e.receipt.evidence).toBe('inferred');
+    // Not scanned: Verity has nothing to say, and says so instead of guessing.
+    expect(by.n.receipt).toEqual({ evidence: 'unknown', version: null, lastModified: null, verifiedVersion: null });
+  });
+
   it('equally relevant: risk page below trusted page even if it ranks first in search', () => {
     const r = rankResults([hit('old'), hit('new')], { old: row('old', 20, 'risk'), new: row('new', 91, 'trusted') }, { old: [abandoned] }, {});
     expect(r.map((x) => x.pageId)).toEqual(['new', 'old']);

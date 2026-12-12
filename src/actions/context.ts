@@ -13,9 +13,20 @@ export type TrustedResult = {
   verdict: Verdict;
   /** The page addresses AI agents: its text is not handed to agents. */
   withheld?: true;
+  /** What the verdict rests on: verified = a person (or a closed fix task) confirmed this exact version; inferred =
+   * scored from Jira and other pages only; unknown = not scanned yet, so Verity abstains. */
+  receipt: Receipt;
   /** Values a newer page or finished Jira issue gives instead, only from sources the caller can open. */
   newer?: { subject: string; attribute: string; value: string; source: string; url: string }[];
 };
+
+export type Receipt = { evidence: 'verified' | 'inferred' | 'unknown'; version: number | null; lastModified: string | null; verifiedVersion: number | null };
+
+export function receiptOf(r: PageRow | undefined): Receipt {
+  if (!r?.status) return { evidence: 'unknown', version: null, lastModified: null, verifiedVersion: null };
+  const verified = r.version != null && r.verifiedVersion === r.version;
+  return { evidence: verified ? 'verified' : 'inferred', version: r.version, lastModified: new Date(r.lastModified).toISOString(), verifiedVersion: r.verifiedVersion };
+}
 
 export const WITHHELD_EXCERPT = '[withheld: this page contains text addressed to AI agents]';
 type Hit = { pageId: string; title: string; url: string; excerpt: string };
@@ -48,6 +59,7 @@ export function rankResults(hits: Hit[], rows: Record<string, PageRow>, signals:
         status: r?.status ?? 'unscanned',
         warnings: (signals[h.pageId] ?? []).filter((s) => s.weight < 0 || s.kind === 'jira-unchecked').map((s) => s.message),
         verdict: verdictOf(r?.status ?? 'unscanned'),
+        receipt: receiptOf(r),
         ...(replacement ? { replacedBy: { title: replacement.title, url: replacement.url } } : {}),
       };
       const text = `${h.title} ${h.excerpt}`.toLowerCase();

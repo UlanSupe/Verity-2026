@@ -1,6 +1,8 @@
 # Verity — Marketplace listing (draft)
 
-**Name:** Verity (fallback if taken: "Verity for Confluence")
+**Name:** Verity — Trust Guard for Confluence & Jira (short name in the product: Verity)
+**Devpost title:** Verity — Trust Guard for Confluence & Jira
+**Category:** Codegeist 2026 track "Apps for Software Teams"
 **Tagline:** Verified context for people and agents
 **Products:** Confluence Cloud, Jira Cloud · **Category:** Documentation, Artificial Intelligence
 
