@@ -11,7 +11,7 @@ const row = (id: string, o: Partial<PageRow> = {}): PageRow => ({
   trustScore: 40, status: 'risk', verifiedBy: null, verifiedAt: null, supersededBy: null, scannedAt: new Date(0), version: null, verifiedVersion: null, lastEditorId: null, fixTaskKey: null, ...o,
 });
 
-function deps(o: { visible: string[]; graph?: string[] | null; stored?: string[]; scannedAt?: Date; browsable?: string[]; signals?: import('../types').Signal[]; spaces?: string[] | 'all'; page1?: Partial<PageRow> }) {
+function deps(o: { visible: string[]; graph?: string[] | null; stored?: string[]; scannedAt?: Date; browsable?: string[]; signals?: import('../types').Signal[]; spaces?: string[] | 'all'; page1?: Partial<PageRow>; contributors?: string[] }) {
   const pages = new Map([['1', row('1', { supersededBy: '2', scannedAt: o.scannedAt ?? new Date(), ...o.page1 })], ['2', row('2')]]);
   const enqueued: string[] = [];
   const twg: Record<string, string[]> = { '1': o.stored ?? [] };
@@ -19,7 +19,7 @@ function deps(o: { visible: string[]; graph?: string[] | null; stored?: string[]
     visiblePageIds: async (ids) => new Set(ids.filter((id) => o.visible.includes(id))),
     canEdit: async () => false,
     canBrowse: async (keys) => new Set(keys.filter((k) => (o.browsable ?? []).includes(k))),
-    getPageGraph: async () => (o.graph ? { issueKeys: o.graph, contributorIds: [] } : null),
+    getPageGraph: async () => (o.graph || o.contributors ? { issueKeys: o.graph ?? [], contributorIds: o.contributors ?? [] } : null),
     enqueue: async (ids) => { enqueued.push(...ids); },
     db: {
       getPages: async (ids) => ids.flatMap((id) => (pages.has(id) ? [pages.get(id)!] : [])),
@@ -50,6 +50,11 @@ describe('pageTrust', () => {
     expect(t.enqueued).toEqual(['1']);
     await pageTrust('1', 'reader', 'cloud', t.d);
     expect(t.enqueued).toEqual(['1']);
+  });
+
+  it('passes on who Teamwork Graph says contributed to the page, as the viewer sees it', async () => {
+    expect((await pageTrust('1', 'reader', 'cloud', deps({ visible: ['1'], contributors: ['u-1'] }).d)).contributorIds).toEqual(['u-1']);
+    expect((await pageTrust('1', 'reader', 'cloud', deps({ visible: ['1'] }).d)).contributorIds).toEqual([]);
   });
 
   it('a score older than 10 minutes is rescanned when someone opens the page (linked issues may have changed)', async () => {

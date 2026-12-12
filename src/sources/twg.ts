@@ -1,7 +1,12 @@
 import { asUser } from '@forge/api';
 
-/** Persisted Cypher queries registered in the Teamwork Graph Query Builder (keys recorded in docs/notes.md). */
-export const TWG_QUERIES = { workItems: 'verity_page_work_items', contributors: 'verity_page_contributors' } as const;
+/**
+ * Persisted Cypher queries saved for the Verity app in the Teamwork Graph Query Builder; the key is the UUID it returned.
+ * contributors: MATCH (user:AtlassianUser)-[:atlassian_user_contributed_to_confluence_page]->(page:ConfluencePage {ari: $id}) RETURN user
+ * ponytail: no page→Jira work item query; the graph on our site has no such relationship (checked 2026-12-12).
+ * Linked issues come from Jira search instead; add a query here once Teamwork Graph exposes one.
+ */
+export const TWG_QUERIES = { contributors: '56d75ad1-82cb-4635-9aba-3ca332756eb9' } as const;
 
 // The documented customQuery selection (developer.atlassian.com/platform/teamwork-graph/persisted-cypher-queries):
 // rows of columns whose value is a node (or a list of nodes from collect()).
@@ -43,7 +48,7 @@ export async function getPageGraph(pageId: string, cloudId: string): Promise<{ i
   const ari = `ari:cloud:confluence:${cloudId}:page/${pageId}`;
   try {
     const keys = new Set<string>(), users = new Set<string>();
-    for (const q of [TWG_QUERIES.workItems, TWG_QUERIES.contributors]) collect(await run(q, ari), keys, users);
+    for (const q of Object.values(TWG_QUERIES)) collect(await run(q, ari), keys, users);
     if (!keys.size && !users.size) return null;
     return { issueKeys: [...keys], contributorIds: [...users] };
   } catch (e) {

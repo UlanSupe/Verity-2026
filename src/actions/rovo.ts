@@ -62,7 +62,9 @@ export const getPageTrustAction = (payload: Payload, context?: InvocationContext
   const cloudId = cloudIdOf(payload, context);
   const t = await pageTrust(pageId, accountIdOf(payload, context), cloudId, readDeps(cloudId));
   if (!t.row) return { pageId, status: 'unscanned' };
-  return { page: t.row, verdict: verdictOf(t.row.status), replacedBy: t.replacement, signals: t.signals, conflicts: await withAskNames(t.conflicts) };
+  const names = await confluence.displayNames(t.contributorIds);
+  return { page: t.row, verdict: verdictOf(t.row.status), replacedBy: t.replacement, signals: t.signals, conflicts: await withAskNames(t.conflicts),
+    contributors: t.contributorIds.map((accountId) => ({ accountId, name: names[accountId], source: 'teamwork-graph' })) };
 });
 
 export const listConflictsAction = (payload: Payload) => respond(async () => {
