@@ -1,4 +1,5 @@
-import type { TrustStatus } from '../types';
+import type { TrustStatus, Verdict } from '../types';
+import { receiptOf, verdictOf, type Receipt } from '../engine/score';
 
 const LABEL: Record<TrustStatus, string> = { trusted: 'Trusted', warn: 'Warn', risk: 'Risk' };
 
@@ -25,3 +26,18 @@ export function fixLoop(row: { fixTaskKey: string | null; verifiedBy: string | n
   }
   return null;
 }
+
+const EVIDENCE: Record<Receipt['evidence'], string> = { verified: 'verified by a person', inferred: 'inferred from signals', unknown: 'unknown, not scored yet' };
+
+/** What agents get for this page over MCP and Rovo: the same verdict and receipt, in words for the page panel. */
+export function agentLine(row: { status: TrustStatus | null; version: number | null; verifiedVersion: number | null; lastModified: string }):
+  { verdict: Verdict; evidence: Receipt['evidence']; text: string } {
+  const verdict = verdictOf(row.status);
+  const r = receiptOf({ ...row, lastModified: new Date(row.lastModified) });
+  const at = [r.version != null ? `version ${r.version}` : null, r.lastModified ? `edited ${r.lastModified.slice(0, 10)}` : null].filter(Boolean).join(', ');
+  return { verdict, evidence: r.evidence, text: `Agents are told: ${verdict} · ${EVIDENCE[r.evidence]}${at && r.evidence !== 'unknown' ? ` (${at})` : ''}` };
+}
+
+/** One side of a conflict: when it was edited; the newer edit is the one Verity trusts. */
+export const editedLabel = (s: { editedAt: string; version: number | null; newer: boolean }): string =>
+  `edited ${s.editedAt.slice(0, 19).replace('T', ' ')} UTC${s.version != null ? `, v${s.version}` : ''}${s.newer ? ' · newer, wins' : ''}`;

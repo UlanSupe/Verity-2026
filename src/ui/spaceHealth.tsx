@@ -3,13 +3,14 @@ import ForgeReconciler, {
   Box, Button, DynamicTable, Heading, Inline, Link, Lozenge, ProgressBar, SectionMessage, Spinner, Stack, Strong, Text, User,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { LOZENGE } from './format';
+import { LOZENGE, agentLine, editedLabel } from './format';
 import type { PublicConflict } from '../access/visibility';
 
 type Health = {
   index: number | null;
   counts: { trusted: number; warn: number; risk: number };
-  riskPages: { pageId: string; title: string; url: string; trustScore: number; status: 'warn' | 'risk'; topWarning: string }[];
+  riskPages: { pageId: string; title: string; url: string; trustScore: number; status: 'warn' | 'risk'; topWarning: string;
+    version: number | null; verifiedVersion: number | null; lastModified: string }[];
   conflicts: PublicConflict[];
   progress: { total: number; done: number };
 };
@@ -61,12 +62,13 @@ function App() {
 
       <Heading size="medium">Pages to fix first</Heading>
       <DynamicTable
-        head={{ cells: [{ key: 'page', content: 'Page' }, { key: 'score', content: 'Trust' }, { key: 'why', content: 'Main problem' }] }}
+        head={{ cells: [{ key: 'page', content: 'Page' }, { key: 'score', content: 'Trust' }, { key: 'agents', content: 'Agents are told' }, { key: 'why', content: 'Main problem' }] }}
         rows={h.riskPages.map((p) => ({
           key: p.pageId,
           cells: [
             { key: 'page', content: <Link href={p.url}>{p.title}</Link> },
             { key: 'score', content: <Lozenge appearance={LOZENGE[p.status]}>{`${p.trustScore} · ${p.status}`}</Lozenge> },
+            { key: 'agents', content: (({ verdict, evidence }) => `${verdict} · ${evidence}`)(agentLine(p)) },
             { key: 'why', content: p.topWarning },
           ],
         }))}
@@ -82,6 +84,7 @@ function App() {
                 <Strong>{c.attribute}</Strong> of {c.subject}: <Strong>{c.mine.value}</Strong> in {c.mine.title}
                 {'hidden' in c.other ? ' vs a page you can\'t access' : <> vs <Strong>{c.other.value}</Strong> in {c.other.title}</>}
               </Text>
+              <Text size="small" color="color.text.subtle">{c.mine.title} {editedLabel(c.mine)}{'hidden' in c.other ? '' : `; ${c.other.title} ${editedLabel(c.other)}`}</Text>
               {c.askAccountId ? <Inline space="space.050" alignBlock="center"><Text>Ask</Text><User accountId={c.askAccountId} /></Inline> : null}
             </Stack>
             <Inline space="space.100">

@@ -66,7 +66,18 @@ export async function createIssue(input: {
   });
   if (!res.ok) throw new Error(`Could not create Jira issue (${res.status}): ${await res.text()}`);
   const body = await res.json();
-  return { key: body.key, url: `${new URL(body.self).origin}/browse/${body.key}` };
+  return { key: body.key, url: await browseUrl(body.key, body.self) };
+}
+
+let siteBase: string | undefined;
+/** The issue's page on the site. `self` from an asApp call is on api.atlassian.com, which does not open in a browser. */
+async function browseUrl(key: string, self: string): Promise<string> {
+  if (!siteBase) {
+    const res = await asApp().requestJira(route`/rest/api/3/serverInfo`).catch(() => null);
+    const base = res?.ok ? (await res.json()).baseUrl : undefined;
+    if (typeof base === 'string') siteBase = base.replace(/\/$/, '');
+  }
+  return `${siteBase ?? new URL(self).origin}/browse/${key}`;
 }
 
 // ponytail: 10-minute in-memory cache per function instance; new projects show up after that.
@@ -167,7 +178,7 @@ export async function getIssueForFacts(key: string): Promise<IssueForFacts | nul
       done: fields.status?.statusCategory?.key === 'done', resolution: fields.resolution?.name ?? null,
       // Done without a resolution date (a workflow with no resolution screen): the last update is the closest date.
       resolvedAt: fields.resolutiondate ? new Date(fields.resolutiondate) : fields.updated ? new Date(fields.updated) : null,
-      project: key.slice(0, key.lastIndexOf('-')), url: `${new URL(self).origin}/browse/${key}`,
+      project: key.slice(0, key.lastIndexOf('-')), url: await browseUrl(key, self),
     };
   } catch {
     return null;

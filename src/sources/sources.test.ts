@@ -77,6 +77,14 @@ describe('jira adapter', () => {
     expect(await getIssueForFacts('PAY-20')).toBeNull();
   });
 
+  it('issue links point at the site, not at api.atlassian.com (what asApp calls return in self)', async () => {
+    routes.app.set(/serverInfo/, { status: 200, body: { baseUrl: 'https://one-atlas.atlassian.net' } });
+    routes.app.set(/issue\/PAY-4\b/, { status: 200, body: {
+      key: 'PAY-4', self: 'https://api.atlassian.com/ex/jira/c-1/rest/api/3/issue/10004', fields: { summary: 'Move', status: { statusCategory: { key: 'done' } } },
+    } });
+    expect((await getIssueForFacts('PAY-4'))?.url).toBe('https://one-atlas.atlassian.net/browse/PAY-4');
+  });
+
   it('doneIssueKeys: keys from JQL search, null on failure', async () => {
     routes.app.set(/search\/jql/, { status: 200, body: { issues: [{ key: 'PAY-20' }, { key: 'PAY-21' }] } });
     expect(await doneIssueKeys(['PAY'])).toEqual(['PAY-20', 'PAY-21']);

@@ -5,7 +5,7 @@ const { redactConflicts, hiddenSides, askFor, redactIssueSignals, issueKeysIn } 
 type ConflictRow = import('../data/db').ConflictRow;
 
 const row = (a: string, titleA: string, valueA: string, b: string, titleB: string, valueB: string): ConflictRow => ({
-  id: 1, pageA: a, pageB: b, titleA, titleB, lastModifiedA: new Date(0), lastModifiedB: new Date(0),
+  id: 1, pageA: a, pageB: b, titleA, titleB, lastModifiedA: new Date(0), lastModifiedB: new Date(1000), versionA: 2, versionB: null,
   subject: 'payments-api', attribute: 'port', valueA, valueB, state: 'open',
   editorA: null, editorB: null, ownerA: null, ownerB: null,
 });
@@ -14,7 +14,7 @@ describe('redactConflicts', () => {
   it('hides the other page of a conflict when the user cannot see it', () => {
     const [c] = redactConflicts([row('1', 'Old', '8080', '2', 'Secret', '9090')], new Set(['1']));
     expect(c.other).toEqual({ hidden: true });
-    expect(c.mine).toEqual({ pageId: '1', title: 'Old', value: '8080' });
+    expect(c.mine).toEqual({ pageId: '1', title: 'Old', value: '8080', editedAt: '1970-01-01T00:00:00.000Z', version: 2, newer: false });
     expect(JSON.stringify(c)).not.toContain('Secret');
     expect(JSON.stringify(c)).not.toContain('9090');
   });
@@ -26,7 +26,8 @@ describe('redactConflicts', () => {
   it('puts the given page on the "mine" side', () => {
     const [c] = redactConflicts([row('1', 'A', 'x', '2', 'B', 'y')], new Set(['1', '2']), '2');
     expect(c.mine.pageId).toBe('2');
-    expect(c.other).toEqual({ pageId: '1', title: 'A', value: 'x' });
+    expect(c.other).toEqual({ pageId: '1', title: 'A', value: 'x', editedAt: '1970-01-01T00:00:00.000Z', version: 2, newer: false });
+    expect(c.mine).toMatchObject({ editedAt: '1970-01-01T00:00:01.000Z', version: null, newer: true });
   });
 });
 
