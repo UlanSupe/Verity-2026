@@ -15,5 +15,8 @@ Narration is in quotes. Every number on screen is in [CLAIMS.md](../CLAIMS.md).
 | 2:20–2:45 | Claude Code terminal: `get-trusted-context` over Atlassian MCP → 7204 with source and trust | "The same trust layer works in any MCP client: five tools, two of them write, tested live." |
 | 2:45–3:00 | Demo page "How it connects" and the proof block | "Zero false conflicts on 5,933 real Apache pages. No egress, no LLM calls, runs on Atlassian. Verity." |
 
+If asked about limits, one calm line is enough: "Verity compares only what it can read for sure, the newer edit
+wins a conflict, and finished Jira work counts for 90 days. Those bounds are why there are zero false conflicts."
+
 Before recording: run "Load demo data" in Verity settings, open the Rovo chats in new windows, and have the
 fx-rates page at its stale version (7104).
