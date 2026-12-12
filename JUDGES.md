@@ -70,3 +70,13 @@ claude mcp add --transport http verity https://mcp.atlassian.com/forge/7b96f0a9-
 Ask: "What port does payments-api use? Use Verity get-trusted-context, space PAYDEMO". Expected: 9090 from
 Payments API Runbook v2, and a warning not to rely on the old runbook
 ([recorded run](docs/evidence/mcp-claude-code-2026-12-09.md)).
+
+## Design limits, in one minute
+
+These are deliberate bounds, chosen to keep false conflicts at zero ([CLAIMS.md](CLAIMS.md#known-limits)):
+
+- **The newer edit wins a conflict.** Only the page edited earlier loses trust; a person can confirm or dismiss
+  any conflict in Verity Health.
+- **Finished Jira work counts for 90 days**, newest first, up to 500 issues per sweep.
+- **Facts are what the engine can read for sure**: tables, `Label: value` lines, env variables in code blocks and a
+  few fixed prose forms. Other prose is not compared rather than guessed at.
