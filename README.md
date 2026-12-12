@@ -1,4 +1,6 @@
-# Verity — verified context for people and agents
+# Verity — Trust Guard for Confluence & Jira
+
+Verified context for people and agents.
 
 [![CI](https://github.com/UlanSupe/Verity-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/UlanSupe/Verity-2026/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
