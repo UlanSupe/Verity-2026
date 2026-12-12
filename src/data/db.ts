@@ -13,6 +13,7 @@ export type PageRow = {
 export type PageMeta = Pick<PageRow, 'pageId' | 'spaceKey' | 'title' | 'url' | 'lastModified' | 'ownerId' | 'version' | 'lastEditorId'>;
 export type ConflictRow = {
   id: number; pageA: string; pageB: string; titleA: string; titleB: string; lastModifiedA: Date; lastModifiedB: Date;
+  versionA?: number | null; versionB?: number | null;
   subject: string; attribute: string; valueA: string; valueB: string; state: ConflictState;
   /** Who last edited / owns each side: the person to ask about the newer value. */
   editorA: string | null; editorB: string | null; ownerA: string | null; ownerB: string | null;
@@ -179,12 +180,13 @@ export async function syncConflicts(pageId: string, found: ConflictCandidate[], 
 }
 
 const CONFLICT_SELECT = `SELECT c.id, c.page_a AS pageA, c.page_b AS pageB, a.title AS titleA, b.title AS titleB,
-  a.last_modified AS lastModifiedA, b.last_modified AS lastModifiedB, c.subject, c.attribute, c.value_a AS valueA, c.value_b AS valueB, c.state,
+  a.last_modified AS lastModifiedA, b.last_modified AS lastModifiedB, a.version AS versionA, b.version AS versionB, c.subject, c.attribute, c.value_a AS valueA, c.value_b AS valueB, c.state,
   a.last_editor_id AS editorA, b.last_editor_id AS editorB, a.owner_id AS ownerA, b.owner_id AS ownerB
   FROM conflicts c JOIN pages a ON a.page_id = c.page_a JOIN pages b ON b.page_id = c.page_b`;
 const toConflict = (r: Record<string, unknown>): ConflictRow => ({
   ...(r as unknown as ConflictRow), id: Number(r.id), pageA: String(r.pageA), pageB: String(r.pageB),
   lastModifiedA: toDate(r.lastModifiedA)!, lastModifiedB: toDate(r.lastModifiedB)!,
+  versionA: r.versionA == null ? null : Number(r.versionA), versionB: r.versionB == null ? null : Number(r.versionB),
 });
 
 export async function conflictsForPage(pageId: string): Promise<ConflictRow[]> {

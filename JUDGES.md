@@ -31,8 +31,9 @@ runs in the background; Verity Health shows its progress.
 
 Open space **PAYDEMO → Verity Health** (space sidebar).
 
-You should see: a space index, counts of trusted / warn / risk pages, the pages at risk with their top warning, and
-the open conflicts between pages. Among them:
+You should see: a space index, counts of trusted / warn / risk pages, the pages at risk with what agents are told
+about each (for example `DONT_USE · inferred`) and their top warning, and the open conflicts between pages, each with
+both pages' edit times and the newer one marked "newer, wins". Among them:
 
 | Page | Score | Why |
 |---|---|---|
@@ -45,8 +46,10 @@ the open conflicts between pages. Among them:
 
 Open **Notifications Service**, click the Verity badge.
 
-You should see: the score, each signal with its points (−25 for the conflict, −10 "never verified by a person"),
-the conflicting value on the newer page, "Ask …" (the newer page's last editor), and the buttons **Verify**,
+You should see: the score, the line "Agents are told: CAUTION · inferred from signals", each signal with its points
+(−25 for the conflict, −10 for verification: "Never verified by a person" on a fresh demo, or "Verified version 1 by a
+person; edited since" once someone verified and edited it), the conflicting value on the newer page with both edit
+times, "Ask …" (the newer page's last editor), and the buttons **Verify**,
 **Superseded by…**, **Create Jira task**, and **Confirm / Dismiss** on the conflict.
 
 ## 4. The Jira side (1 minute)
@@ -85,8 +88,8 @@ Payments API Runbook v2, and a warning not to rely on the old runbook
 
 These are deliberate bounds, chosen to keep false conflicts at zero ([CLAIMS.md](CLAIMS.md#known-limits)):
 
-- **The newer edit wins a conflict.** Only the page edited earlier loses trust; a person can confirm or dismiss
-  any conflict in Verity Health.
+- **The newer edit wins a conflict.** Only the page edited earlier loses trust. Each conflict shows both edit times
+  and marks the newer page "newer, wins"; a person can confirm or dismiss any conflict in Verity Health.
 - **Finished Jira work counts for 90 days**, newest first, up to 500 issues per sweep.
 - **Facts are what the engine can read for sure**: tables, `Label: value` lines, env variables in code blocks and a
   few fixed prose forms. Other prose is not compared rather than guessed at.

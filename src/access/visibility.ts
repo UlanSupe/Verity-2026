@@ -1,7 +1,8 @@
 import type { ConflictRow } from '../data/db';
 import type { ConflictState, Signal, SignalKind } from '../types';
 
-type Side = { pageId: string; title: string; value: string };
+/** editedAt/version show why one side counts as newer: the newer edit wins a conflict. */
+type Side = { pageId: string; title: string; value: string; editedAt: string; version: number | null; newer: boolean };
 export type PublicConflict = {
   id: number; subject: string; attribute: string; state: ConflictState;
   mine: Side; other: Side | { hidden: true };
@@ -21,12 +22,13 @@ export function askFor(r: ConflictRow): string | undefined {
  */
 export function redactConflicts(rows: ConflictRow[], visible: Set<string>, perspectivePageId?: string): PublicConflict[] {
   return rows.flatMap((r) => {
-    const a: Side = { pageId: r.pageA, title: r.titleA, value: r.valueA };
-    const b: Side = { pageId: r.pageB, title: r.titleB, value: r.valueB };
+    const bNewer = r.lastModifiedB > r.lastModifiedA;
+    const a: Side = { pageId: r.pageA, title: r.titleA, value: r.valueA, editedAt: r.lastModifiedA.toISOString(), version: r.versionA ?? null, newer: !bNewer };
+    const b: Side = { pageId: r.pageB, title: r.titleB, value: r.valueB, editedAt: r.lastModifiedB.toISOString(), version: r.versionB ?? null, newer: bNewer };
     const aFirst = perspectivePageId ? r.pageA === perspectivePageId : visible.has(r.pageA);
     const [mine, other] = aFirst ? [a, b] : [b, a];
     if (!visible.has(mine.pageId)) return [];
-    const newer = r.lastModifiedB > r.lastModifiedA ? r.pageB : r.pageA;
+    const newer = bNewer ? r.pageB : r.pageA;
     const ask = visible.has(newer) ? askFor(r) : undefined;
     return [{
       id: r.id, subject: r.subject, attribute: r.attribute, state: r.state,

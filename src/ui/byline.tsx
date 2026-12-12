@@ -3,13 +3,13 @@ import ForgeReconciler, {
   Box, Button, Heading, Inline, Link, Lozenge, SectionMessage, Select, Spinner, Stack, Strong, Text, Textfield, User,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
-import { LOZENGE, fixLoop } from './format';
+import { LOZENGE, agentLine, editedLabel, fixLoop } from './format';
 import type { Signal } from '../types';
 import type { PublicConflict } from '../access/visibility';
 
 type Data = {
   row: { trustScore: number | null; status: 'trusted' | 'warn' | 'risk' | null; verifiedAt: string | null;
-    fixTaskKey: string | null; verifiedBy: string | null } | null;
+    fixTaskKey: string | null; verifiedBy: string | null; version: number | null; verifiedVersion: number | null; lastModified: string } | null;
   replacement?: { title: string; url: string } | null;
   signals: Signal[];
   conflicts: PublicConflict[];
@@ -44,6 +44,8 @@ function Conflicts({ conflicts, canEdit, onVerdict }: { conflicts: PublicConflic
               <Strong>{c.attribute}</Strong> of {c.subject}: <Strong>{c.mine.value}</Strong> here
               {'hidden' in c.other ? ' — conflicts with a page you can\'t access' : <> vs <Strong>{c.other.value}</Strong> in {c.other.title}</>}
             </Text>
+            {/* Both edit dates: the newer edit wins, so a person sees why (a typo fix also makes a page newer). */}
+            <Text size="small" color="color.text.subtle">This page {editedLabel(c.mine)}{'hidden' in c.other ? '' : `; ${c.other.title} ${editedLabel(c.other)}`}</Text>
             {c.askAccountId ? <Inline space="space.050" alignBlock="center"><Text>Ask</Text><User accountId={c.askAccountId} /></Inline> : null}
             <Inline space="space.100" alignBlock="center">
               <Lozenge>{c.state}</Lozenge>
@@ -96,12 +98,14 @@ function App() {
 
   const { row } = data;
   const loop = fixLoop(row);
+  const agents = agentLine(row);
   return (
     <Stack space="space.200">
       <Inline space="space.100" alignBlock="center">
         <Heading size="medium">Trust {row.trustScore}/100</Heading>
         {row.status ? <Lozenge appearance={LOZENGE[row.status]} isBold>{row.status}</Lozenge> : null}
       </Inline>
+      <Text size="small" color="color.text.subtle">{agents.text}</Text>
       {data.replacement ? (
         <SectionMessage appearance="warning">
           <Text>This page was replaced by <Link href={data.replacement.url}>{data.replacement.title}</Link>.</Text>
