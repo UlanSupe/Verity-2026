@@ -18,7 +18,7 @@ const STALE_MS = 10 * 60_000;
 const sameKeys = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
 /** What the caller may know about one page's trust. A page they cannot open is "not found". */
-const NOT_SCORED = { row: null, replacement: null, signals: [], conflicts: [], canEdit: false };
+const NOT_SCORED = { row: null, replacement: null, signals: [], conflicts: [], canEdit: false, contributorIds: [] as string[] };
 
 export async function pageTrust(pageId: string, accountId: string, cloudId: string, deps: ReadDeps,
   opts: { spaceKey?: string; contentType?: string } = {}) {
@@ -57,6 +57,8 @@ export async function pageTrust(pageId: string, accountId: string, cloudId: stri
     signals: await readableSignals(await deps.db.getSignals(pageId), deps.canBrowse),
     conflicts: redactConflicts(conflicts, visible, pageId),
     canEdit: await deps.canEdit(pageId, accountId),
+    // Teamwork Graph's contributors, read as the viewer: people to ask besides the owner.
+    contributorIds: graph?.contributorIds ?? [],
   };
 }
 

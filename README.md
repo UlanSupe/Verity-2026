@@ -4,7 +4,7 @@ Verified context for people and agents.
 
 [![CI](https://github.com/UlanSupe/Verity-Trust-Guard-for-Confluence-Jira-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/UlanSupe/Verity-Trust-Guard-for-Confluence-Jira-2026/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Tests: 217 passing](https://img.shields.io/badge/tests-217%20passing-brightgreen.svg)](src)
+[![Tests: 219 passing](https://img.shields.io/badge/tests-219%20passing-brightgreen.svg)](src)
 [![Runs on Atlassian: eligible](https://img.shields.io/badge/Runs%20on%20Atlassian-eligible-0052CC.svg)](CLAIMS.md)
 
 Codegeist 2026 · Apps for Software Teams · Atlassian Forge app for Confluence and Jira, with a Rovo agent and MCP tools.
@@ -21,14 +21,14 @@ Codegeist 2026 · Apps for Software Teams · Atlassian Forge app for Confluence 
 | **Fix loop:** stale page 35 → fix task Done in Jira → verified 100; an edit after the close drops it to 90 | [C-22](CLAIMS.md), [C-09](CLAIMS.md) |
 | **JQL:** `verityStaleDocs > 0`, `verityMinTrust < 50` | [C-20](CLAIMS.md) |
 | **Permissions:** nothing about a page or issue (keys included) reaches a user or agent who cannot open it | [C-14](CLAIMS.md) |
-| **Runs on Atlassian:** eligible, no egress, no LLM calls; 217 tests passing | [C-15](CLAIMS.md), [C-19](CLAIMS.md) |
+| **Runs on Atlassian:** eligible, no egress, no LLM calls; 219 tests passing | [C-15](CLAIMS.md), [C-19](CLAIMS.md) |
 
 ## Built for
 
 - **Track: Apps for Software Teams.** Docs that drift from the work in Jira are a software-team problem first.
 - **Best Rovo Agent:** the Verity agent answers only from trusted pages and names the newer value ([C-06](CLAIMS.md)).
 - **Best MCP App:** five tools through Atlassian's MCP endpoint, tested live from Claude Code ([C-13](CLAIMS.md)).
-- **Best Teamwork Graph Integration:** Verity talks to the Teamwork Graph API live on the demo site; page ↔ issue links come from it once its persisted queries are registered ([C-17](CLAIMS.md)).
+- **Best Teamwork Graph Integration:** a persisted Cypher query, saved for Verity in the Query Builder, tells agents who worked on each page, live on the demo site ([C-17](CLAIMS.md)).
 - **Best Marketplace Published App:** listing pack ready in [docs/marketplace/listing.md](docs/marketplace/listing.md).
 
 ## The problem
