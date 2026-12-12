@@ -19,13 +19,13 @@ AI agents now read your knowledge base. Verity tells them — and your team — 
 2. `docs/img/health.png` — Verity Health: space trust 83, pages to fix first.
 3. `docs/img/issue-panel.png` — Jira issue PAY-4: pages this finished issue makes stale.
 4. `docs/img/rovo.png` — Verity agent in Rovo answers port 7204 and cites PAY-4.
-5. Optional: the "How it connects" graph from the demo page (https://ulansupe.github.io/Verity-2026/demo/).
+5. Optional: the "How it connects" graph from the demo page (https://ulansupe.github.io/Verity-Trust-Guard-for-Confluence-Jira-2026/demo/).
 
 ## Links for the form
-- Documentation: https://github.com/UlanSupe/Verity-2026#readme
-- Support: https://github.com/UlanSupe/Verity-2026/issues
-- Privacy policy: https://github.com/UlanSupe/Verity-2026/blob/main/PRIVACY.md
-- Security: https://github.com/UlanSupe/Verity-2026/blob/main/SECURITY.md
+- Documentation: https://github.com/UlanSupe/Verity-Trust-Guard-for-Confluence-Jira-2026#readme
+- Support: https://github.com/UlanSupe/Verity-Trust-Guard-for-Confluence-Jira-2026/issues
+- Privacy policy: https://github.com/UlanSupe/Verity-Trust-Guard-for-Confluence-Jira-2026/blob/main/PRIVACY.md
+- Security: https://github.com/UlanSupe/Verity-Trust-Guard-for-Confluence-Jira-2026/blob/main/SECURITY.md
 - Data: stores Atlassian account IDs (owner, who verified, verdicts) in Forge SQL; no egress, no LLM calls.
 - Pricing: free.
 
