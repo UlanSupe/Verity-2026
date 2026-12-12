@@ -44,6 +44,23 @@ describe('static demo', () => {
     expect(renderDemo(buildDemo(NOW), rovo)).toContain('Done in Jira');
   });
 
+  it('one question side by side: the first one plain Rovo got wrong, at the top of the page', () => {
+    const rows = [{ question: 'Q ok', plain: 'a (correct)', verity: 'a (correct)' }, { question: 'Q port', plain: '7120 (stale)', verity: '7220 (correct)' }];
+    const html = renderDemo(buildDemo(NOW), rows);
+    const top = html.slice(html.indexOf('<h2>One question, side by side</h2>'), html.indexOf('<h2>How it connects</h2>'));
+    expect(top).toMatch(/^<h2>One question/);
+    expect(top).toMatch(/Q port[\s\S]*7120 \(stale\)[\s\S]*7220 \(correct\)/);
+  });
+
+  it('the fix loop shows what an agent is told at each step: verdict and receipt', () => {
+    const [stale, fixed, edited] = buildDemo(NOW).fixStory;
+    expect(stale).toMatchObject({ verdict: 'DONT_USE', evidence: 'inferred' });
+    expect(fixed).toMatchObject({ verdict: 'USE', evidence: 'verified' });
+    // An edit after the close: the verification does not carry over, the receipt says so.
+    expect(edited.evidence).toBe('inferred');
+    expect(renderDemo(buildDemo(NOW), rovo)).toMatch(/receipt <code>verified<\/code>/);
+  });
+
   it('escapes page text', () => {
     expect(renderDemo({ pages: [{ title: '<b>x</b>', score: 1, status: 'risk', verdict: 'DONT_USE', signals: [] }], conflicts: [], links: [], fixStory: [] }, []))
       .toContain('&lt;b&gt;x&lt;/b&gt;');

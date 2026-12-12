@@ -14,6 +14,10 @@ table{table-layout:fixed} th,td{border-bottom:1px solid #dcdfe4;padding:.45rem .
 <p class="proof"><b>0</b> false conflicts on 5,933 real Apache pages · Rovo <b>8/12 → 12/12</b> with Verity ·
 <b>5</b> MCP tools tested live · fix loop <b>35 → 100</b> · JQL <code>verityStaleDocs &gt; 0</code> ·
 <a href="https://github.com/UlanSupe/Verity-Trust-Guard-for-Confluence-Jira-2026/blob/main/CLAIMS.md">how each number was checked</a></p>
+<h2>One question, side by side</h2>
+<p class="sub">Which version of the ledger service is current?</p>
+<table><thead><tr><th>Rovo alone</th><th>Rovo with Verity</th></tr></thead><tbody>
+<tr><td>2.1.0 (stale)</td><td>2.3.0 from Service Catalog; Ledger Service still lists 2.1.0 (correct)</td></tr></tbody></table>
 <h2>How it connects</h2>
 <p class="sub">Left: the page Verity flags (border colour = trust status). Right: what contradicts it, a newer page or a Jira issue.</p>
 <div class="graph"><svg role="img" aria-label="How pages, conflicts and Jira issues connect" viewBox="0 0 900 470" width="100%">
@@ -32,9 +36,9 @@ table{table-layout:fixed} th,td{border-bottom:1px solid #dcdfe4;padding:.45rem .
 <h2>The fix loop</h2>
 <p class="sub">The stale runbook, rescored by the engine at each step.</p>
 <ol>
-<li>Stale: port 8080, epic PAY-1 closed as Won't Do → <span class="n" style="color:#c9372c">35 · risk</span></li>
-<li>Fixed, fix task Done in Jira: page verified → <span class="n" style="color:#1f845a">100 · trusted</span></li>
-<li>Edited again after the task closed → <span class="n" style="color:#1f845a">90 · trusted</span></li>
+<li>Stale: port 8080, epic PAY-1 closed as Won't Do → <span class="n" style="color:#c9372c">35 · risk</span> · agents told <code>DONT_USE</code>, receipt <code>inferred</code></li>
+<li>Fixed, fix task Done in Jira: page verified → <span class="n" style="color:#1f845a">100 · trusted</span> · agents told <code>USE</code>, receipt <code>verified</code></li>
+<li>Edited again after the task closed → <span class="n" style="color:#1f845a">90 · trusted</span> · agents told <code>USE</code>, receipt <code>inferred</code></li>
 </ol>
 <h2>Trust scores</h2>
 <table><thead><tr><th style="width:26%">Page</th><th style="width:15%">Score</th><th style="width:15%">Verdict for agents</th><th>Why</th></tr></thead><tbody>
