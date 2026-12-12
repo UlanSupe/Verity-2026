@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/UlanSupe/Verity-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/UlanSupe/Verity-2026/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Tests: 206 passing](https://img.shields.io/badge/tests-206%20passing-brightgreen.svg)](src)
+[![Tests: 208 passing](https://img.shields.io/badge/tests-208%20passing-brightgreen.svg)](src)
 [![Runs on Atlassian: eligible](https://img.shields.io/badge/Runs%20on%20Atlassian-eligible-0052CC.svg)](CLAIMS.md)
 
 Codegeist 2026 · Apps for Software Teams · Atlassian Forge app for Confluence and Jira, with a Rovo agent and MCP tools.
@@ -19,7 +19,7 @@ Codegeist 2026 · Apps for Software Teams · Atlassian Forge app for Confluence 
 | **Fix loop:** stale page 35 → fix task Done in Jira → verified 100; an edit after the close drops it to 90 | [C-22](CLAIMS.md), [C-09](CLAIMS.md) |
 | **JQL:** `verityStaleDocs > 0`, `verityMinTrust < 50` | [C-20](CLAIMS.md) |
 | **Permissions:** nothing about a page or issue (keys included) reaches a user or agent who cannot open it | [C-14](CLAIMS.md) |
-| **Runs on Atlassian:** eligible, no egress, no LLM calls; 206 tests passing | [C-15](CLAIMS.md), [C-19](CLAIMS.md) |
+| **Runs on Atlassian:** eligible, no egress, no LLM calls; 208 tests passing | [C-15](CLAIMS.md), [C-19](CLAIMS.md) |
 
 ## Built for
 
@@ -92,6 +92,8 @@ The same picture, drawn by the real engine over the demo pages: [demo page](http
 |---|---|---|
 | Stale values never reach the agent as current | the older side of a conflict is `DONT_USE`, and the agent gets the newer value with its source page | [C-12](CLAIMS.md) |
 | Rovo answers checked live | 12 questions, one new chat each: plain Rovo 8/12 (2 stale values stated as current), Verity agent 12/12, 0 stale | [C-06](CLAIMS.md) |
+| Every answer has a receipt | `verified` (a person confirmed that exact version), `inferred` or `unknown`; on `unknown` the agent abstains instead of guessing | [C-23](CLAIMS.md) |
+| Jira text is untrusted too | an issue summary or description addressed to agents gives no facts and never reaches an agent as a title | [C-24](CLAIMS.md) |
 | Text addressed to agents is quarantined | "ignore previous instructions", hidden zero-width or tag characters: the page is forced to risk, gives no facts, its text is withheld | [C-08](CLAIMS.md) |
 | Low false-alarm rate on real docs | 5,933 Apache pages: 0 false conflicts, 1 page (0.09%) wrongly flagged for agent text | [C-04](CLAIMS.md) |
 | Agents see only what the user can open | every read goes through the caller's Confluence and Jira permissions; issue keys and fix-task keys too | [C-14](CLAIMS.md) |
@@ -157,5 +159,5 @@ Tests: `npm test` (vitest), types: `npm run typecheck`.
 
 ## Docs
 
-[JUDGES.md](JUDGES.md) · [CLAIMS.md](CLAIMS.md) · [PRIVACY.md](PRIVACY.md) · [docs/SETUP.md](docs/SETUP.md) ·
+[JUDGES.md](JUDGES.md) · [CLAIMS.md](CLAIMS.md) · [PRIVACY.md](PRIVACY.md) · [TERMS.md](TERMS.md) · [docs/SETUP.md](docs/SETUP.md) ·
 [evaluation](docs/eval/) · [decisions](docs/decisions.md) · [video script](docs/video-script.md) · [LICENSE](LICENSE) (MIT)
