@@ -2,7 +2,7 @@
 
 Date: 2026-12-10. Submission deadline: 2026-12-22 12:00 PT.
 Inputs: `docs/competitors-ru.md`, `docs/competitors-2-ru.md` (competitor analysis), branch `feat/verity`,
-PR to `main` on https://github.com/UlanSupe/Verity-2026.
+PR to `main` on https://github.com/UlanSupe/Verity-Trust-Guard-for-Confluence-Jira-2026.
 
 ## Intent
 
