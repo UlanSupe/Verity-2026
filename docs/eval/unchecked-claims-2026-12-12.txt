@@ -1,0 +1,13 @@
+{ pages: 5818, flagged: 54 }
+2025-09-11 Dev Call Minutes: Also, migration testing from 2.11 to 3.1 beta has successfully been tested.
+2026-06-18 Dev Call Minutes: The key change in 3.3 is that the old local client has been deprecated and replaced with the Airflow CTL client, which mints a token and calls the API.
+2026-09-10 Dev Call Minutes: Timeline concern: this feature has already slipped from 3.2 to 3.3 and now targets 3.4.
+2026-10-08 Dev Call Minutes: Ash said the constraint can be changed to 0.11.0.
+Recovery: auto start components: In 2.4.0, this setting has been migrated to /var/lib/ambari-server/resources/common-services/AMBARI_METRICS/<version>/metainfo.xml with the <recovery_enabled>true</recovery_enabled> entry.
+Jetty: Note : from Camel 2.11 this option has been removed.
+Simple: Note: from Camel 2.11, the escape character is no longer supported .
+Camel 1.6.0 Release: From Camel 1.6.0 the camel-jetty producer is removed and camel-jetty component doesn't dependent jetty-client module.
+Camel 2.0.0 Release: Fault and Out Consolidation The get/set Fault apis on the Exchange are now removed.
+Camel 1.6.1 Release: From Camel 1.6.0 the camel-jetty producer is removed and camel-jetty doesn't need the dependent jetty-client module.
+Management Example: We have selected the Throttler which is the first one you should manage and change the maximumRequestsPerPeriod from 10 to 500 or even more.
+Netty: Netty Component Available as of Camel 2.3 This component is deprecated.

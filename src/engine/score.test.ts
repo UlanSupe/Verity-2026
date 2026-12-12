@@ -160,3 +160,14 @@ describe('a confirmed conflict outweighs a verification', () => {
     expect(scoreFrom([conflict('open'), verified]).status).toBe('trusted');
   });
 });
+
+describe('unchecked claims in prose', () => {
+  it('a hint for people and agents that changes no score', () => {
+    const plain = computeSignals(ev(), NOW, S);
+    const sig = computeSignals(ev({ uncheckedClaims: ['We switched from port 8080 to 9090.'] }), NOW, S);
+    expect(sig).toContainEqual(expect.objectContaining({
+      kind: 'unchecked-claim', weight: 0, message: "Unchecked claim in prose, check the source: 'We switched from port 8080 to 9090.'",
+    }));
+    expect(scoreFrom(sig)).toEqual(scoreFrom(plain));
+  });
+});

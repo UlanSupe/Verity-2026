@@ -122,3 +122,20 @@ export function extractFacts(parsed: ParsedPage, title: string): Fact[] {
     return facts.map((f) => (f.subject === titleSubject ? f : { ...f, subject: `${titleSubject} / ${f.subject}` }));
   return facts;
 }
+
+// A concrete value: a port or number, a version, a path or a host name.
+const VAL = String.raw`(?:\d{2,5}\b|v?\d+(?:\.\d+)+|/[\w.-]+(?:/[\w.-]+)*|[\w-]+\.(?:internal|local|svc|com|net|io|org)\b)`;
+const CLAIM_FORMS = [
+  new RegExp(String.raw`\bfrom\s+(?:port\s+)?${VAL}\s+to\s+(?:port\s+)?${VAL}`, 'i'),
+  new RegExp(String.raw`\b(?:switched|moved|migrated|changed)\b[^.]{0,60}?\bto\s+(?:port\s+)?${VAL}`, 'i'),
+  new RegExp(String.raw`${VAL}[^.]{0,40}?\b(?:is|are|was|were|has been|have been)\s+(?:now\s+)?(?:deprecated|removed|no longer (?:used|supported))\b`, 'i'),
+];
+
+/** Sentences that state a change with a concrete value in them ("switched from port 8080 to 9090", "/v1/pay is
+ *  deprecated"): Verity cannot compare them, so they never make a conflict; they are shown as "check the source".
+ *  ponytail: three fixed forms, short sentences, no links; a wider net was 14% of real pages, mostly noise. */
+export function uncheckedClaims(text: string): string[] {
+  return text.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim())
+    .filter((s) => s.length <= 200 && !/https?:\/\//i.test(s) && CLAIM_FORMS.some((re) => re.test(s)))
+    .slice(0, 3);
+}

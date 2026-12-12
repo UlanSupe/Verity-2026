@@ -1,7 +1,7 @@
 import * as db from '../data/db';
 import type { PageRow } from '../data/db';
 import { diffFacts } from '../engine/conflicts';
-import { extractFacts } from '../engine/facts';
+import { extractFacts, uncheckedClaims } from '../engine/facts';
 import { findAgentInstructions } from '../engine/injection';
 import { parsePage } from '../engine/parse';
 import { computeSignals, isAbandoned, scoreFrom } from '../engine/score';
@@ -111,6 +111,7 @@ export async function scanPage(pageId: string, deps: ScanDeps, now = new Date())
     openFixTask,
     source: twgKeys.length ? 'twg' : 'text',
     agentInstructions,
+    uncheckedClaims: agentInstructions.length ? [] : uncheckedClaims(parsed.text),
   };
   const signals = computeSignals(evidence, now, settings).map((s) =>
     (LINK_KINDS.has(s.kind) ? { ...s, evidence: { ...s.evidence, source: evidence.source } } : s));

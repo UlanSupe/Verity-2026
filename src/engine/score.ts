@@ -41,6 +41,9 @@ export function computeSignals(e: PageEvidence, now: Date, s: Settings): Signal[
   if (e.openFixTask) out.push(signal('fix-task', 0, [`Fix task ${e.openFixTask} is open`], [{ key: e.openFixTask }]));
 
   // Unchecked evidence is no evidence: said out loud, and the page cannot be trusted on it (scoreFrom).
+  if (e.uncheckedClaims?.length)
+    out.push(signal('unchecked-claim', 0, e.uncheckedClaims.map((c) => `Unchecked claim in prose, check the source: '${c}'`), e.uncheckedClaims));
+
   if (e.linkedIssues === null) out.push(signal('jira-unchecked', 0, ['Linked Jira issues could not be checked'], []));
 
   if (e.linkedIssues) {
@@ -111,3 +114,12 @@ const RANK: Verdict[] = ['DONT_USE', 'CAUTION', 'USE'];
 /** The best verdict among the results; nothing found is nothing to use. */
 export const answerVerdict = (verdicts: Verdict[]): Verdict =>
   RANK[Math.max(0, ...verdicts.map((v) => RANK.indexOf(v)))];
+
+export type Receipt = { evidence: 'verified' | 'inferred' | 'unknown'; version: number | null; lastModified: string | null; verifiedVersion: number | null };
+
+/** What a verdict rests on (see TrustedResult.receipt). */
+export function receiptOf(r: { status: TrustStatus | null; version: number | null; verifiedVersion: number | null; lastModified: Date } | undefined): Receipt {
+  if (!r?.status) return { evidence: 'unknown', version: null, lastModified: null, verifiedVersion: null };
+  const verified = r.version != null && r.verifiedVersion === r.version;
+  return { evidence: verified ? 'verified' : 'inferred', version: r.version, lastModified: new Date(r.lastModified).toISOString(), verifiedVersion: r.verifiedVersion };
+}

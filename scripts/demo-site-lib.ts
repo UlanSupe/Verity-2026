@@ -4,7 +4,7 @@ import { diffFacts } from '../src/engine/conflicts.ts';
 import { extractFacts } from '../src/engine/facts.ts';
 import { findAgentInstructions } from '../src/engine/injection.ts';
 import { parsePage } from '../src/engine/parse.ts';
-import { computeSignals, scoreFrom, verdictOf } from '../src/engine/score.ts';
+import { computeSignals, receiptOf, scoreFrom, verdictOf, type Receipt } from '../src/engine/score.ts';
 import type { ConflictCandidate, LinkedIssue, PageEvidence, Settings, StoredFact, TrustStatus, Verdict } from '../src/types.ts';
 
 export type DemoData = {
@@ -14,7 +14,7 @@ export type DemoData = {
   /** Jira issues the pages link, with what became of them. */
   links: { page: string; key: string; state: string }[];
   /** The stale runbook through the fix loop, each step scored by the engine. */
-  fixStory: { step: string; score: number; status: TrustStatus }[];
+  fixStory: { step: string; score: number; status: TrustStatus; verdict: Verdict; evidence: Receipt['evidence'] }[];
 };
 export type RovoRow = { question: string; plain: string; verity: string };
 
@@ -74,11 +74,13 @@ export function buildDemo(now: Date): DemoData {
         attribute: c.attribute, mine: c.valueA, theirs: c.valueB, state: 'open' as const })),
       supersededBy: null, verifiedAt: now, verifiedBy: 'fix:PAY-12', version, verifiedVersion: 2, source: 'text', agentInstructions: [],
     };
-    return scoreFrom(computeSignals(e, now, SETTINGS));
+    const s = scoreFrom(computeSignals(e, now, SETTINGS));
+    return { ...s, verdict: verdictOf(s.status), evidence: receiptOf({ status: s.status, version, verifiedVersion: 2, lastModified: now }).evidence };
   };
   const before = out.find((p) => p.title === runbook.title)!;
   const fixStory = [
-    { step: 'Stale: port 8080, epic PAY-1 closed as Won\'t Do', score: before.score, status: before.status },
+    { step: 'Stale: port 8080, epic PAY-1 closed as Won\'t Do', score: before.score, status: before.status, verdict: before.verdict,
+      evidence: receiptOf({ status: before.status, version: 1, verifiedVersion: null, lastModified: now }).evidence },
     { step: 'Fixed, fix task Done in Jira: page verified', ...rescore(2) },
     { step: 'Edited again after the task closed', ...rescore(3) },
   ];
@@ -128,6 +130,13 @@ export function renderDemo(d: DemoData, rovo: RovoRow[]): string {
   const rows = d.pages.map((p) => `<tr><td>${esc(p.title)}</td><td class="n" style="color:${COLOR[p.status]}">${p.score} · ${p.status}</td>`
     + `<td>${p.verdict.replace('_', ' ')}</td><td>${p.signals.map(esc).join('<br>') || '—'}</td></tr>`).join('\n');
   const conflicts = d.conflicts.map((c) => `<li><b>${esc(c.subject)} ${esc(c.attribute)}</b>: ${esc(c.a)} ↔ ${esc(c.b)}</li>`).join('\n');
+  // The first question plain Rovo got wrong, shown before anything else: the whole point in one row.
+  const miss = rovo.find((r) => !/\(correct\)\s*$/.test(r.plain));
+  const sideBySide = miss ? `<h2>One question, side by side</h2>
+<p class="sub">${esc(miss.question)}</p>
+<table><thead><tr><th>Rovo alone</th><th>Rovo with Verity</th></tr></thead><tbody>
+<tr><td>${esc(miss.plain)}</td><td>${esc(miss.verity)}</td></tr></tbody></table>
+` : '';
   const answers = rovo.map((r) => `<tr><td>${esc(r.question)}</td><td>${esc(r.plain)}</td><td>${esc(r.verity)}</td></tr>`).join('\n');
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -145,13 +154,13 @@ table{table-layout:fixed} th,td{border-bottom:1px solid #dcdfe4;padding:.45rem .
 <p class="proof"><b>0</b> false conflicts on 5,933 real Apache pages · Rovo <b>8/12 → 12/12</b> with Verity ·
 <b>5</b> MCP tools tested live · fix loop <b>35 → 100</b> · JQL <code>verityStaleDocs &gt; 0</code> ·
 <a href="https://github.com/UlanSupe/Verity-Trust-Guard-for-Confluence-Jira-2026/blob/main/CLAIMS.md">how each number was checked</a></p>
-<h2>How it connects</h2>
+${sideBySide}<h2>How it connects</h2>
 <p class="sub">Left: the page Verity flags (border colour = trust status). Right: what contradicts it, a newer page or a Jira issue.</p>
 <div class="graph">${renderGraph(d)}</div>
 <h2>The fix loop</h2>
 <p class="sub">The stale runbook, rescored by the engine at each step.</p>
 <ol>
-${d.fixStory.map((f) => `<li>${esc(f.step)} → <span class="n" style="color:${COLOR[f.status]}">${f.score} · ${f.status}</span></li>`).join('\n')}
+${d.fixStory.map((f) => `<li>${esc(f.step)} → <span class="n" style="color:${COLOR[f.status]}">${f.score} · ${f.status}</span> · agents told <code>${f.verdict}</code>, receipt <code>${f.evidence}</code></li>`).join('\n')}
 </ol>
 <h2>Trust scores</h2>
 <table><thead><tr><th style="width:26%">Page</th><th style="width:15%">Score</th><th style="width:15%">Verdict for agents</th><th>Why</th></tr></thead><tbody>

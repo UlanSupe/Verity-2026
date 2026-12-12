@@ -3,7 +3,7 @@ import * as db from '../data/db';
 import type { PageRow } from '../data/db';
 import * as confluence from '../sources/confluence';
 import * as jira from '../sources/jira';
-import { verdictOf } from '../engine/score';
+import { receiptOf, verdictOf, type Receipt } from '../engine/score';
 import type { Signal, TrustStatus, Verdict } from '../types';
 
 export type TrustedResult = {
@@ -20,13 +20,7 @@ export type TrustedResult = {
   newer?: { subject: string; attribute: string; value: string; source: string; url: string }[];
 };
 
-export type Receipt = { evidence: 'verified' | 'inferred' | 'unknown'; version: number | null; lastModified: string | null; verifiedVersion: number | null };
-
-export function receiptOf(r: PageRow | undefined): Receipt {
-  if (!r?.status) return { evidence: 'unknown', version: null, lastModified: null, verifiedVersion: null };
-  const verified = r.version != null && r.verifiedVersion === r.version;
-  return { evidence: verified ? 'verified' : 'inferred', version: r.version, lastModified: new Date(r.lastModified).toISOString(), verifiedVersion: r.verifiedVersion };
-}
+export { receiptOf, type Receipt } from '../engine/score';
 
 export const WITHHELD_EXCERPT = '[withheld: this page contains text addressed to AI agents]';
 type Hit = { pageId: string; title: string; url: string; excerpt: string };
@@ -57,7 +51,7 @@ export function rankResults(hits: Hit[], rows: Record<string, PageRow>, signals:
         ...h,
         trustScore: r?.trustScore ?? null,
         status: r?.status ?? 'unscanned',
-        warnings: (signals[h.pageId] ?? []).filter((s) => s.weight < 0 || s.kind === 'jira-unchecked').map((s) => s.message),
+        warnings: (signals[h.pageId] ?? []).filter((s) => s.weight < 0 || s.kind === 'jira-unchecked' || s.kind === 'unchecked-claim').map((s) => s.message),
         verdict: verdictOf(r?.status ?? 'unscanned'),
         receipt: receiptOf(r),
         ...(replacement ? { replacedBy: { title: replacement.title, url: replacement.url } } : {}),

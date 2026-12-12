@@ -19,7 +19,9 @@ vi.mock('@forge/api', () => ({
   asApp: () => ({ requestJira: respond(routes.app), requestConfluence: respond(routes.app) }),
   asUser: () => ({
     requestJira: respond(routes.user), requestConfluence: respond(routes.user),
-    requestTeamworkGraph: vi.fn(async () => {
+    requestTeamworkGraph: vi.fn(async (query: string) => {
+      // As the live API does (seen 2026-12-12): an operation without a `company_operation` name is refused with 200 + errors.
+      if (!/^\s*query\s+[A-Za-z]{3,}_[A-Za-z0-9]{4,}\b/.test(query)) return { ok: true, status: 200, json: async () => ({ errors: [{ message: 'You must set an operation name of the shape `[company]_[operation]`' }] }) };
       const r = routes.twg!;
       if (r instanceof Error) throw r;
       return { ok: r.status < 300, status: r.status, json: async () => r.body };
@@ -28,7 +30,7 @@ vi.mock('@forge/api', () => ({
 }));
 
 const { getIssues, getIssueForFacts, doneIssueKeys, publishStaleDocs, publishDocs } = await import('./jira');
-const { getPageGraph } = await import('./twg');
+const { getPageGraph, ping } = await import('./twg');
 const { visiblePageIds, visiblePages, isConfluenceAdmin } = await import('./confluence');
 const { canBrowse } = await import('./jira');
 
@@ -128,9 +130,16 @@ describe('twg adapter', () => {
 
   it('collects issue keys and contributor ids from the query result', async () => {
     routes.twg = { status: 200, body: { data: { customQuery: { edges: [
-      { node: { key: 'PAY-120' } }, { node: { accountId: 'u-1' } }, { node: { key: 'PAY-120' } },
+      { node: { columns: [{ key: 'item', value: { __typename: 'CypherQueryResultNode', id: 'ari:cloud:jira:c:issue/1', data: { __typename: 'JiraWorkItem', key: 'PAY-120' } } }] } },
+      { node: { columns: [{ key: 'user', value: { __typename: 'CypherQueryResultNode', id: 'ari:cloud:identity::user/u-1', data: null } }] } },
+      { node: { key: 'PAY-120' } },
     ] } } } };
     expect(await getPageGraph('1', 'cloud')).toEqual({ issueKeys: ['PAY-120'], contributorIds: ['u-1'] });
+  });
+
+  it('ping: a named operation that answers means Teamwork Graph is on', async () => {
+    routes.twg = { status: 200, body: { data: { echo: 'verity' } } };
+    expect(await ping()).toBe(true);
   });
 });
 
